@@ -1,0 +1,70 @@
+server:
+  port: 9000
+
+spring:
+  application:
+    name: gateway
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_ADDR:localhost:8848}
+      config:
+        server-addr: ${NACOS_ADDR:localhost:8848}
+        file-extension: yaml
+        import-check:
+          enabled: false
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      routes:
+        - id: user-service
+          uri: lb://user-service
+          predicates:
+            - Path=/api/user/**
+          filters:
+            - StripPrefix=2
+        - id: pet-service
+          uri: lb://pet-service
+          predicates:
+            - Path=/api/pet/**
+          filters:
+            - StripPrefix=2
+        - id: vet-service
+          uri: lb://vet-service
+          predicates:
+            - Path=/api/vet/**
+          filters:
+            - StripPrefix=2
+        - id: appointment-service
+          uri: lb://appointment-service
+          predicates:
+            - Path=/api/appointment/**
+          filters:
+            - StripPrefix=2
+        - id: medical-record-service
+          uri: lb://medical-record-service
+          predicates:
+            - Path=/api/record/**
+          filters:
+            - StripPrefix=2
+
+# 网关 JWT 配置（自签降级方案；Keycloak 接入后改为 JWKS URL）
+petclinic:
+  gateway:
+    jwt:
+      # 生产环境必须走环境变量，禁止明文入库
+      secret: ${JWT_SECRET:change-me-in-production-please-use-env-var-0123456789abcdef}
+      # 无需鉴权的白名单路径（逗号分隔）
+      whitelist: /api/user/auth/login,/api/user/auth/register,/actuator/health
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+
+logging:
+  pattern:
+    level: "%5p [${spring.application.name:},%X{traceId:-}]"
