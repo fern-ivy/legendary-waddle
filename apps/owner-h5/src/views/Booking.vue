@@ -19,39 +19,56 @@
       <el-button text type="primary" @click="fetchPets">刷新宠物</el-button>
     </div>
 
-    <!-- 医生号源列表 -->
-    <div class="doctor-list">
-      <el-empty v-if="!loading && schedules.length === 0" description="暂无可预约号源，请联系医院排班" />
+    <!-- 选择日期（未来15天） -->
+    <div class="date-select-bar">
+      <span class="label">就诊日期：</span>
+      <div class="date-list">
+        <div
+          class="date-item"
+          v-for="d in dateList"
+          :key="d.value"
+          :class="{ active: d.value === selectedDate }"
+          @click="selectedDate = d.value"
+        >
+          <div class="d-week">{{ d.week }}</div>
+          <div class="d-day">{{ d.day }}</div>
+        </div>
+      </div>
+    </div>
 
-      <div class="doctor-card" v-for="s in schedules" :key="s.id">
+    <!-- 医生号源列表（按医生分组，时段自选） -->
+    <div class="doctor-list">
+      <el-empty v-if="!loading && groupedSchedules.length === 0" description="该日期暂无可预约号源" />
+
+      <div class="doctor-card" v-for="g in groupedSchedules" :key="g.vetId">
         <div class="info">
           <h2>
-            {{ vetName(s.vetId) }}
-            <span class="title">{{ vetTitle(s.vetId) }}</span>
+            {{ vetName(g.vetId) }}
+            <span class="title">{{ vetTitle(g.vetId) }}</span>
           </h2>
-          <p>时段：{{ fmtTime(s.startTime) }} - {{ fmtTime(s.endTime) }}</p>
-          <p class="stock" :class="{ danger: s.remainNum <= 0 }">
-            剩余号源：<b>{{ s.remainNum }}</b> / {{ s.totalNum }} 个
-          </p>
+          <p class="hint">选择就诊时段：</p>
         </div>
 
-        <div class="action">
-          <el-button
-            type="primary"
-            size="large"
-            :loading="loadingId === s.id"
-            :disabled="s.remainNum <= 0 || !selectedPetId || (loadingId !== null && loadingId !== s.id)"
+        <div class="slots">
+          <div
+            class="slot"
+            v-for="s in g.schedules"
+            :key="s.id"
+            :class="{ full: s.remainNum <= 0 }"
             @click="handleBook(s)"
           >
-            {{ s.remainNum <= 0 ? '已约满' : loadingId === s.id ? '抢号中...' : '立即预约' }}
-          </el-button>
+            <div class="slot-time">{{ fmtTime(s.startTime) }} - {{ fmtTime(s.endTime) }}</div>
+            <div class="slot-stock" :class="{ danger: s.remainNum <= 0 }">
+              {{ s.remainNum <= 0 ? '已约满' : `剩 ${s.remainNum} 号` }}
+            </div>
+          </div>
         </div>
       </div>
     </div>
 
     <!-- 我的预约 -->
     <div class="mine-section" v-if="myAppointments.length > 0">
-      <h3>📋 我的预约</h3>
+      <h3>📋 我的预约 <span class="mine-tip">待支付 {{ payTimeoutMinutes }} 分钟未支付将自动取消并释放号源</span></h3>
       <div class="appointment-item" v-for="a in myAppointments" :key="a.id">
         <div class="a-main">
           <span class="a-pet">{{ petName(a.petId) }}</span>
@@ -60,15 +77,27 @@
         </div>
         <el-tag :type="statusType(a.status)" size="small">{{ statusText(a.status) }}</el-tag>
         <span class="a-no">单号：{{ a.appointmentNo }}</span>
+        <el-button
+          v-if="a.status === 'PENDING_PAY'"
+          size="small"
+          type="danger"
+          plain
+          :loading="cancellingId === a.id"
+          @click="handleCancel(a)"
+        >取消预约</el-button>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ref, computed, onMounted } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { http } from '@petclinic/shared'
+
+// 支付超时分钟数（与后端 pay-timeout-minutes 对齐，仅用于提示展示）
+const payTimeoutMinutes = ref(15)
+const cancellingId = ref<number | null>(null)
 
 // 宠物列表
 const pets = ref<any[]>([])
@@ -77,6 +106,28 @@ const selectedPetId = ref<number | null>(null)
 // 号源列表
 const schedules = ref<any[]>([])
 const loading = ref(false)
+
+// 日期选择（未来15天）
+const dateList = ref<any[]>([])
+const selectedDate = ref<string>('')
+
+// 生成未来15天日期列表
+const buildDateList = () => {
+  const list: any[] = []
+  const weekMap = ['日', '一', '二', '三', '四', '五', '六']
+  const now = new Date()
+  for (let i = 0; i < 15; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i)
+    const value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    list.push({
+      value,
+      week: i === 0 ? '今天' : `周${weekMap[d.getDay()]}`,
+      day: `${d.getMonth() + 1}/${d.getDate()}`,
+    })
+  }
+  dateList.value = list
+  selectedDate.value = list[0].value
+}
 
 // 医生映射
 const vetMap = ref<Record<number, any>>({})
@@ -122,7 +173,7 @@ const fetchVets = async () => {
 const fetchSchedules = async () => {
   loading.value = true
   try {
-    const res: any = await http.get('/appointment/schedules', { params: { pageNum: 1, pageSize: 50 } })
+    const res: any = await http.get('/appointment/schedules', { params: { pageNum: 1, pageSize: 300 } })
     if (res.code === 0) {
       schedules.value = res.data?.records || []
     } else {
@@ -152,6 +203,19 @@ const fetchMine = async () => {
     // 未登录或失败，静默
   }
 }
+
+// 按医生分组号源（时段自选，且按选中日期过滤）
+const groupedSchedules = computed(() => {
+  const map = new Map<number, any[]>()
+  schedules.value.forEach((s: any) => {
+    // 按选中日期过滤
+    const dateStr = (s.startTime || '').slice(0, 10)
+    if (selectedDate.value && dateStr !== selectedDate.value) return
+    if (!map.has(s.vetId)) map.set(s.vetId, [])
+    map.get(s.vetId)!.push(s)
+  })
+  return Array.from(map.entries()).map(([vetId, list]) => ({ vetId, schedules: list }))
+})
 
 // 预约
 const handleBook = async (s: any) => {
@@ -184,6 +248,35 @@ const handleBook = async (s: any) => {
     ElMessage.error('预约失败，请稍后重试')
   } finally {
     loadingId.value = null
+  }
+}
+
+// 取消预约
+const handleCancel = async (a: any) => {
+  try {
+    await ElMessageBox.confirm(
+      `确定取消预约「${petName(a.petId)} · ${vetName(a.vetId)} · ${fmtTime2(a.scheduleStart)}」吗？取消后号源将释放。`,
+      '取消预约',
+      { confirmButtonText: '确认取消', cancelButtonText: '再想想', type: 'warning' }
+    )
+  } catch (e) {
+    return // 用户取消
+  }
+
+  cancellingId.value = a.id
+  try {
+    const res: any = await http.post(`/appointment/appointments/${a.id}/cancel`)
+    if (res.code === 0) {
+      ElMessage.success('预约已取消，号源已释放')
+      await fetchSchedules()
+      await fetchMine()
+    } else {
+      ElMessage.error(res.message || '取消失败')
+    }
+  } catch (e: any) {
+    ElMessage.error('取消失败，请稍后重试')
+  } finally {
+    cancellingId.value = null
   }
 }
 
@@ -224,6 +317,7 @@ const statusType = (s: string): any => {
 }
 
 onMounted(async () => {
+  buildDateList()
   await Promise.all([fetchPets(), fetchVets(), fetchSchedules()])
   await fetchMine()
 })
@@ -235,22 +329,51 @@ onMounted(async () => {
 .header h1 { font-size: 28px; color: #303133; margin-bottom: 8px; }
 .header p { color: #909399; margin: 0; }
 
-.pet-select-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 24px; padding: 14px 16px; background: #f5f7fa; border-radius: 10px; }
+.pet-select-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; padding: 14px 16px; background: #f5f7fa; border-radius: 10px; }
 .pet-select-bar .label { color: #606266; font-weight: 500; }
 
+.date-select-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; padding: 12px 16px; background: #f5f7fa; border-radius: 10px; }
+.date-select-bar .label { color: #606266; font-weight: 500; flex-shrink: 0; }
+.date-list { display: flex; gap: 8px; overflow-x: auto; padding: 2px; }
+.date-item {
+  min-width: 56px; padding: 8px 10px; border-radius: 8px; cursor: pointer;
+  text-align: center; background: #fff; border: 1px solid #e0e6ef; transition: all 0.2s;
+  flex-shrink: 0;
+}
+.date-item:hover { border-color: #2b7cff; }
+.date-item.active { background: #2b7cff; border-color: #2b7cff; }
+.date-item .d-week { font-size: 12px; color: #909399; margin-bottom: 2px; }
+.date-item .d-day { font-size: 14px; font-weight: 600; color: #303133; }
+.date-item.active .d-week { color: rgba(255,255,255,0.85); }
+.date-item.active .d-day { color: #fff; }
+
 .doctor-list { display: flex; flex-direction: column; gap: 16px; }
-.doctor-card { background: #fff; border: 1px solid #ebeef5; border-radius: 12px; padding: 22px 24px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 12px rgba(0,0,0,0.03); transition: all 0.3s; }
+.doctor-card { background: #fff; border: 1px solid #ebeef5; border-radius: 12px; padding: 20px 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.03); transition: all 0.3s; }
 .doctor-card:hover { box-shadow: 0 8px 24px rgba(43,124,255,0.08); border-color: #c6e2ff; }
-.info h2 { margin: 0 0 10px 0; font-size: 20px; color: #303133; }
+.info h2 { margin: 0 0 6px 0; font-size: 20px; color: #303133; }
 .title { font-size: 13px; color: #2b7cff; background: #eef5ff; padding: 2px 8px; border-radius: 4px; margin-left: 8px; vertical-align: middle; font-weight: normal; }
-.info p { margin: 0 0 8px 0; color: #606266; font-size: 14px; }
+.info p { margin: 0 0 10px 0; color: #606266; font-size: 14px; }
+.info .hint { color: #909399; font-size: 13px; margin-bottom: 12px; }
+
+.slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.slot {
+  border: 1px solid #e0e6ef; border-radius: 8px; padding: 10px 12px;
+  cursor: pointer; text-align: center; transition: all 0.2s;
+  background: #fafcff;
+}
+.slot:hover { border-color: #2b7cff; background: #eef5ff; transform: translateY(-2px); }
+.slot.full { cursor: not-allowed; background: #f5f5f5; opacity: 0.6; }
+.slot.full:hover { border-color: #e0e6ef; transform: none; }
+.slot-time { font-size: 14px; font-weight: 600; color: #303133; margin-bottom: 4px; }
+.slot-stock { font-size: 12px; color: #67c23a; }
+.slot-stock.danger { color: #f56c6c; }
 .stock { font-size: 15px; color: #e6a23c; }
 .stock b { font-size: 18px; }
 .stock.danger { color: #f56c6c; }
-.action .el-button { width: 120px; border-radius: 8px; }
 
 .mine-section { margin-top: 32px; }
 .mine-section h3 { font-size: 18px; color: #303133; margin-bottom: 12px; }
+.mine-tip { font-size: 12px; color: #e6a23c; font-weight: normal; margin-left: 8px; }
 .appointment-item { display: flex; align-items: center; gap: 16px; padding: 14px 16px; background: #fff; border: 1px solid #ebeef5; border-radius: 10px; margin-bottom: 10px; }
 .a-main { display: flex; gap: 12px; align-items: center; flex: 1; }
 .a-pet { font-weight: 600; color: #303133; }

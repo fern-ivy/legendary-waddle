@@ -31,6 +31,8 @@ public enum ErrorCode {
     DUPLICATE_APPOINTMENT(4003, "该宠物已预约此时段，请勿重复预约"),
     APPOINTMENT_NOT_FOUND(4004, "预约单不存在"),
     PAY_TIMEOUT(4005, "支付超时，号源已释放"),
+    ALREADY_CANCELLED(4006, "预约单已取消，请勿重复操作"),
+    CANCEL_NOT_ALLOWED(4007, "当前状态不可取消"),
 
     // 系统
     SYSTEM_ERROR(5000, "系统繁忙，请稍后再试"),

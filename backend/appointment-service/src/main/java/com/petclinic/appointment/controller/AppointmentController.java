@@ -56,4 +56,12 @@ public class AppointmentController {
         }
         return Result.ok(appointment);
     }
+
+    /**
+     * 用户主动取消预约（释放号源，DB + Redis）。
+     */
+    @PostMapping("/{id}/cancel")
+    public Result<Appointment> cancel(@PathVariable Long id) {
+        return Result.ok(appointmentService.cancelAppointment(id));
+    }
 }

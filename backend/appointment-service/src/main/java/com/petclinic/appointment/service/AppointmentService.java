@@ -100,6 +100,50 @@ public class AppointmentService {
         return appointment;
     }
 
+    /**
+     * 用户主动取消预约。
+     *
+     * <p>仅「待支付」状态可取消；取消后释放号源（DB remain_num + Redis 库存）。
+     * 幂等：已取消/已支付等状态直接返回业务错误，重复取消不产生副作用。</p>
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public Appointment cancelAppointment(Long appointmentId) {
+        Long ownerId = TenantContext.userId();
+        if (ownerId == null) {
+            throw new BizException(ErrorCode.UNAUTHORIZED);
+        }
+
+        Appointment appointment = appointmentMapper.selectById(appointmentId);
+        if (appointment == null) {
+            throw new BizException(ErrorCode.APPOINTMENT_NOT_FOUND);
+        }
+        // 归属校验：只能取消自己的预约
+        if (!ownerId.equals(appointment.getOwnerId())) {
+            throw new BizException(ErrorCode.FORBIDDEN);
+        }
+        // 状态校验：仅待支付可取消
+        if (Appointment.STATUS_CANCELLED.equals(appointment.getStatus())) {
+            throw new BizException(ErrorCode.ALREADY_CANCELLED);
+        }
+        if (!Appointment.STATUS_PENDING_PAY.equals(appointment.getStatus())) {
+            throw new BizException(ErrorCode.CANCEL_NOT_ALLOWED);
+        }
+
+        // 置为取消
+        Appointment update = new Appointment();
+        update.setId(appointmentId);
+        update.setStatus(Appointment.STATUS_CANCELLED);
+        appointmentMapper.updateById(update);
+
+        // 释放号源：DB + Redis（releaseStock/release 均幂等，防止与延迟消费者重复释放）
+        scheduleMapper.releaseStock(appointment.getScheduleId());
+        stockService.release(appointment.getScheduleId(), 1);
+
+        log.info("用户主动取消预约 appointmentId={} scheduleId={}", appointmentId, appointment.getScheduleId());
+        appointment.setStatus(Appointment.STATUS_CANCELLED);
+        return appointment;
+    }
+
     private String generateAppointmentNo() {
         return "AP" + System.currentTimeMillis()
                 + UUID.randomUUID().toString().replace("-", "").substring(0, 8).toUpperCase();
@@ -121,7 +165,16 @@ public class AppointmentService {
                         .orderByDesc(Appointment::getCreatedAt));
 
         List<AppointmentVO> records = page.getRecords().stream()
-                .map(AppointmentVO::from)
+                .map(a -> {
+                    AppointmentVO vo = AppointmentVO.from(a);
+                    // 关联号源时段
+                    Schedule schedule = scheduleMapper.selectById(a.getScheduleId());
+                    if (schedule != null) {
+                        vo.setScheduleStart(schedule.getStartTime());
+                        vo.setScheduleEnd(schedule.getEndTime());
+                    }
+                    return vo;
+                })
                 .toList();
 
         Page<AppointmentVO> voPage = new Page<>(pageNum, pageSize, page.getTotal());

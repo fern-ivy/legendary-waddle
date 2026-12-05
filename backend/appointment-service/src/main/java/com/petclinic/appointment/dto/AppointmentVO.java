@@ -20,6 +20,8 @@ public class AppointmentVO {
     private String triageResult;
     private LocalDateTime createdAt;
     private LocalDateTime paidAt;
+    private LocalDateTime scheduleStart;
+    private LocalDateTime scheduleEnd;
 
     public static AppointmentVO from(Appointment a) {
         AppointmentVO vo = new AppointmentVO();
