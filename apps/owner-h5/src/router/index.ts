@@ -20,12 +20,14 @@ const router = createRouter({
                 // 注意：这里的 path 都没有开头的 "/"，因为是嵌套在 /home 下面的
                 { path: '', redirect: '/home/profile' },
                 { path: 'profile', component: () => import('../views/PetProfile.vue') },
+                { path: 'pet/:id', component: () => import('../views/PetDetail.vue') },
+                { path: 'doctor/:id', component: () => import('../views/VetDetail.vue') },
                 { path: 'triage', component: () => import('../views/Triage.vue') },
                 { path: 'booking', component: () => import('../views/Booking.vue') },
                 { path: 'orders', component: () => import('../views/Orders.vue') },
                 { path: 'records', component: () => import('../views/Records.vue') },
                 { path: 'followup', component: () => import('../views/FollowUp.vue') },
-                { path: 'doctors', component: () => import('../views/About.vue') },
+                { path: 'doctors', component: () => import('../views/Doctors.vue') },
             ]
         },
     ],

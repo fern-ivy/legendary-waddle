@@ -32,6 +32,6 @@ public class PetCreateRequest {
 
     private BigDecimal weightKg;
 
-    @Size(max = 255, message = "头像 URL 过长")
+    @Size(max = 500000, message = "头像数据过长")
     private String avatarUrl;
 }

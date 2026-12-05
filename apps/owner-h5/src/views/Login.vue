@@ -67,10 +67,7 @@
           <el-input v-model="registerForm.account" placeholder="支持手机号 / 邮箱" :prefix-icon="User" />
         </el-form-item>
         <el-form-item label="设置密码">
-          <el-input v-model="registerForm.password" type="password" show-password placeholder="8-20位字母加数字" :prefix-icon="Lock" />
-        </el-form-item>
-        <el-form-item label="找回提示词">
-          <el-input v-model="registerForm.hint" placeholder="例如：我第一只宠物的名字" />
+          <el-input v-model="registerForm.password" type="password" show-password placeholder="6-20位字母加数字" :prefix-icon="Lock" />
         </el-form-item>
       </el-form>
       
@@ -124,8 +121,7 @@ const loginForm = reactive({
 // 注册表单数据
 const registerForm = reactive({
   account: '',
-  password: '',
-  hint: ''
+  password: ''
 })
 
 // 表单校验规则
@@ -162,23 +158,26 @@ const handleLogin = async () => {
     loading.value = true
 
     try {
-      // 发送真实请求到后端
-      const res = await fetch('http://localhost:9001/api/login', {
+      // 发送真实请求到后端（走 vite 代理 /api → 网关 9000）
+      const res = await fetch('/api/user/auth/login', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Tenant-ID': 't001'
+        },
         body: JSON.stringify({
-          account: loginForm.account,
+          username: loginForm.account,
           password: loginForm.password
         })
       })
-      
+
       const data = await res.json()
       loading.value = false
 
-      if (!res.ok) {
-        // 触发错误计数逻辑
+      // 后端统一返回 { code, message, data }，code === 0 才算成功
+      if (data.code !== 0) {
         errorCount.value++
-        ElMessage.error(data.message)
+        ElMessage.error(data.message || '登录失败')
         if (errorCount.value >= 3) {
           showCaptcha.value = true
           refreshCaptcha()
@@ -187,8 +186,8 @@ const handleLogin = async () => {
         return
       }
 
-      // 登录成功
-      authStore.setLoginInfo(data.token, 'hospital_a')
+      // 登录成功：token 在 data.data.token，user 在 data.data.user
+      authStore.setLoginInfo(data.data.token, 't001', loginForm.account)
       ElMessage.success('登录成功')
       router.push('/home')
       
@@ -201,25 +200,28 @@ const handleLogin = async () => {
 
 // 注册逻辑
 const handleRegister = async () => {
-  if (!registerForm.account || !registerForm.password || !registerForm.hint) {
-    return ElMessage.warning('请填写所有信息，特别是找回密码提示词')
+  if (!registerForm.account || !registerForm.password) {
+    return ElMessage.warning('请填写账号和密码')
   }
   
   try {
-    // 发送真实请求到后端
-    const res = await fetch('http://localhost:9001/api/register', {
+    // 发送真实请求到后端（走 vite 代理 /api → 网关 9000）
+    const res = await fetch('/api/user/auth/register', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Tenant-ID': 't001'
+      },
       body: JSON.stringify({
-        account: registerForm.account,
-        password: registerForm.password,
-        hint: registerForm.hint
+        username: registerForm.account,
+        password: registerForm.password
       })
     })
-    
+
     const data = await res.json()
-    if (!res.ok) return ElMessage.error(data.message)
-    
+    // 后端统一返回 { code, message, data }，code === 0 才算成功
+    if (data.code !== 0) return ElMessage.error(data.message || '注册失败')
+
     ElMessage.success('注册成功，请使用新账号登录')
     showRegister.value = false
     loginForm.account = registerForm.account 

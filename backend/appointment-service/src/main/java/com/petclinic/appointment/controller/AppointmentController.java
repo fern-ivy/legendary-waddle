@@ -1,5 +1,7 @@
 package com.petclinic.appointment.controller;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.petclinic.appointment.dto.AppointmentVO;
 import com.petclinic.appointment.dto.CreateAppointmentRequest;
 import com.petclinic.appointment.entity.Appointment;
 import com.petclinic.appointment.service.AppointmentService;
@@ -30,6 +32,15 @@ public class AppointmentController {
         Appointment appointment = appointmentService.createAppointment(
                 request.getScheduleId(), request.getPetId(), request.getVetId());
         return Result.ok(appointment);
+    }
+
+    /**
+     * 分页查询当前登录用户的预约单（「我的预约」）。
+     */
+    @GetMapping("/mine")
+    public Result<IPage<AppointmentVO>> mine(@RequestParam(defaultValue = "1") long pageNum,
+                                             @RequestParam(defaultValue = "20") long pageSize) {
+        return Result.ok(appointmentService.pageMine(pageNum, pageSize));
     }
 
     /**

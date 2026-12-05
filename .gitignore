@@ -44,3 +44,6 @@ Thumbs.db
 
 # Local runtime data
 server/db.json
+
+# WorkBuddy local workspace data (logs, memory)
+.workbuddy/

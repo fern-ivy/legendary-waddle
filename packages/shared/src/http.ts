@@ -27,7 +27,7 @@ const http = axios.create({
 http.interceptors.request.use((config) => {
     // 直接从 localStorage 取，避免因为循环依赖导致 Pinia 还没初始化
     const token = localStorage.getItem('access_token');
-    const tenantId = localStorage.getItem('tenant_id') || 'hospital_a';
+    const tenantId = localStorage.getItem('tenant_id') || 't001';
 
     if (token) config.headers.Authorization = `Bearer ${token}`;
     if (tenantId) config.headers['X-Tenant-ID'] = tenantId;

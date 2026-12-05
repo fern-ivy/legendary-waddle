@@ -1,5 +1,6 @@
 package com.petclinic.appointment.service;
 
+import com.petclinic.appointment.dto.AppointmentVO;
 import com.petclinic.appointment.entity.Appointment;
 import com.petclinic.appointment.entity.Schedule;
 import com.petclinic.appointment.mapper.AppointmentMapper;
@@ -7,6 +8,9 @@ import com.petclinic.appointment.mapper.ScheduleMapper;
 import com.petclinic.common.error.BizException;
 import com.petclinic.common.error.ErrorCode;
 import com.petclinic.common.tenant.TenantContext;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DuplicateKeyException;
@@ -14,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -98,5 +103,29 @@ public class AppointmentService {
     private String generateAppointmentNo() {
         return "AP" + System.currentTimeMillis()
                 + UUID.randomUUID().toString().replace("-", "").substring(0, 8).toUpperCase();
+    }
+
+    /**
+     * 分页查询当前用户的预约单（按创建时间倒序）。
+     */
+    public IPage<AppointmentVO> pageMine(long pageNum, long pageSize) {
+        Long ownerId = TenantContext.userId();
+        if (ownerId == null) {
+            throw new BizException(ErrorCode.UNAUTHORIZED);
+        }
+
+        Page<Appointment> page = appointmentMapper.selectPage(
+                new Page<>(pageNum, pageSize),
+                new LambdaQueryWrapper<Appointment>()
+                        .eq(Appointment::getOwnerId, ownerId)
+                        .orderByDesc(Appointment::getCreatedAt));
+
+        List<AppointmentVO> records = page.getRecords().stream()
+                .map(AppointmentVO::from)
+                .toList();
+
+        Page<AppointmentVO> voPage = new Page<>(pageNum, pageSize, page.getTotal());
+        voPage.setRecords(records);
+        return voPage;
     }
 }
