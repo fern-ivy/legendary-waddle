@@ -1,6 +1,7 @@
 package com.petclinic.record.controller;
 
 import com.petclinic.common.api.Result;
+import com.petclinic.common.security.RequireRole;
 import com.petclinic.record.entity.AuditLog;
 import com.petclinic.record.mapper.AuditLogMapper;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +21,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/audit-logs")
 @RequiredArgsConstructor
+@RequireRole("ADMIN")
 public class AuditLogController {
 
     private final AuditLogMapper auditLogMapper;

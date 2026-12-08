@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;
 import com.baomidou.mybatisplus.extension.plugins.inner.OptimisticLockerInnerInterceptor;
 import com.baomidou.mybatisplus.extension.plugins.inner.PaginationInnerInterceptor;
 import com.baomidou.mybatisplus.extension.plugins.inner.TenantLineInnerInterceptor;
+import com.petclinic.common.security.RoleAuthInterceptor;
 import com.petclinic.common.tenant.PetClinicTenantLineHandler;
 import com.petclinic.common.tenant.TenantContextInterceptor;
 import org.springframework.context.annotation.Bean;
@@ -20,7 +21,10 @@ public class CommonWebConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
+        // 1. 重建租户上下文（必须先于角色鉴权执行）
         registry.addInterceptor(new TenantContextInterceptor()).addPathPatterns("/**");
+        // 2. 角色鉴权（@RequireRole）
+        registry.addInterceptor(new RoleAuthInterceptor()).addPathPatterns("/**");
     }
 
     @Bean

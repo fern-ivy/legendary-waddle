@@ -1,6 +1,7 @@
 package com.petclinic.user.controller;
 
 import com.petclinic.common.api.Result;
+import com.petclinic.common.security.RequireRole;
 import com.petclinic.common.tenant.TenantContext;
 import com.petclinic.user.dto.AdminStatsVO;
 import com.petclinic.user.mapper.AdminStatsMapper;
@@ -21,6 +22,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/admin")
 @RequiredArgsConstructor
+@RequireRole("ADMIN")
 public class AdminStatsController {
 
     private final AdminStatsMapper adminStatsMapper;
