@@ -28,6 +28,42 @@
         </div>
       </el-card>
 
+      <!-- 历史病历 -->
+      <el-card class="history-card" shadow="never">
+        <template #header>
+          <span class="card-title">📜 历史病历</span>
+          <span class="history-count" v-if="historyRecords.length > 0">共 {{ historyRecords.length }} 次就诊</span>
+        </template>
+
+        <div v-loading="historyLoading">
+          <el-empty v-if="!historyLoading && historyRecords.length === 0" description="该宠物暂无历史病历" :image-size="60" />
+
+          <el-collapse v-else v-model="expandedHistory">
+            <el-collapse-item v-for="rec in historyRecords" :key="rec.id" :name="rec.id">
+              <template #title>
+                <span class="history-title">
+                  {{ fmtTime(rec.createdAt) }}
+                  <el-tag size="small" type="info" effect="plain" style="margin-left: 8px">{{ rec.diagnosis }}</el-tag>
+                </span>
+              </template>
+
+              <div class="history-body">
+                <div class="h-field"><span class="h-label">主诉：</span>{{ rec.chiefComplaint }}</div>
+                <div class="h-field"><span class="h-label">诊断：</span><b>{{ rec.diagnosis }}</b></div>
+                <div class="h-field" v-if="rec.prescription"><span class="h-label">处理意见：</span>{{ rec.prescription }}</div>
+
+                <div v-if="rec.prescriptionItems && rec.prescriptionItems.length" class="h-rx">
+                  <div class="h-label">处方明细：</div>
+                  <div v-for="(item, i) in rec.prescriptionItems" :key="i" class="h-rx-row">
+                    {{ item.drugName }}（{{ item.dosage || '-' }}）{{ item.usage || '' }}
+                  </div>
+                </div>
+              </div>
+            </el-collapse-item>
+          </el-collapse>
+        </div>
+      </el-card>
+
       <!-- 病历填写表单 -->
       <el-card class="form-card" shadow="never">
         <template #header>
@@ -85,6 +121,11 @@ const formRef = ref<FormInstance>()
 const saving = ref(false)
 const pet = ref<any>({})
 const currentAppointment = ref<any>(null)
+
+// 历史病历
+const historyRecords = ref<any[]>([])
+const historyLoading = ref(false)
+const expandedHistory = ref<number[]>([])
 
 const recordForm = ref({
   chiefComplaint: '',
@@ -154,6 +195,38 @@ const loadContext = async () => {
   } catch (e) {
     console.warn('查询宠物失败', e)
   }
+
+  // 拉取历史病历
+  await fetchHistory(Number(petId))
+}
+
+// 拉取该宠物的历史病历
+const fetchHistory = async (petId: number) => {
+  historyLoading.value = true
+  try {
+    const res: any = await http.get('/record/records', {
+      params: { petId, pageNum: 1, pageSize: 50 }
+    })
+    const records = res?.data?.records || res?.records || []
+    historyRecords.value = records.map((r: any) => ({
+      ...r,
+      createdAt: r.createdAt ? r.createdAt.replace('T', ' ').substring(0, 16) : '-'
+    }))
+    // 默认展开第一条（最近一次）
+    if (historyRecords.value.length > 0) {
+      expandedHistory.value = [historyRecords.value[0].id]
+    }
+  } catch (e) {
+    console.warn('查询历史病历失败', e)
+  } finally {
+    historyLoading.value = false
+  }
+}
+
+// 时间格式化（供历史病历折叠标题用）
+const fmtTime = (t: string) => {
+  if (!t) return '-'
+  return t.replace('T', ' ').substring(0, 16)
 }
 
 const submitRecord = async () => {
@@ -219,6 +292,14 @@ onMounted(loadContext)
 .pet-header h3 { margin: 0 0 6px 0; color: #303133; }
 .pet-meta { margin: 0; color: #909399; font-size: 13px; }
 .pet-detail { margin-top: 12px; display: flex; gap: 24px; color: #606266; font-size: 13px; }
+.history-card { margin-bottom: 20px; border: 1px solid #ebeef5; }
+.history-count { font-size: 12px; color: #909399; font-weight: normal; margin-left: 8px; }
+.history-title { font-size: 14px; color: #606266; }
+.history-body { padding: 4px 0 8px 0; }
+.h-field { color: #606266; font-size: 13px; line-height: 1.9; }
+.h-label { color: #909399; }
+.h-rx { margin-top: 8px; }
+.h-rx-row { padding: 5px 10px; background: #f5f7fa; border-radius: 4px; margin: 5px 0; font-size: 13px; color: #606266; }
 .form-card { border: 1px solid #ebeef5; }
 .card-title { font-weight: 600; color: #303133; }
 .rx-item { display: flex; gap: 10px; margin-bottom: 10px; align-items: center; }
