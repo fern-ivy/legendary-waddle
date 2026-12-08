@@ -36,8 +36,8 @@
               👨‍⚕️ 推荐专家：<b>{{ resultDoctor }}</b>
             </div>
             <div class="action">
-              <!-- 跳转到挂号页时，可以带上科室或医生参数 -->
-              <el-button type="primary" @click="$router.push('/home/booking')">去预约挂号</el-button>
+              <!-- 跳转到挂号页时，带上推荐医生参数 -->
+              <el-button type="primary" @click="goBooking">去预约挂号</el-button>
             </div>
           </div>
         </div>
@@ -61,15 +61,43 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { http } from '@petclinic/shared'
+
+const router = useRouter()
 
 const symptomInput = ref('')
 const userSymptom = ref('')
 const isThinking = ref(false)
 const resultDept = ref('')
+const resultDoctor = ref('')
+const resultVetId = ref<number | null>(null)
 
-// 模拟 AI 知识库匹配逻辑
-const resultDoctor = ref('') // 新增
+// 医生列表（真实数据，用于按专长匹配推荐）
+const vets = ref<any[]>([])
+
+const fetchVets = async () => {
+  try {
+    const res: any = await http.get('/vet/vets', { params: { pageNum: 1, pageSize: 50 } })
+    if (res.code === 0) {
+      vets.value = res.data?.records || []
+    }
+  } catch (e) {
+    // 医生列表失败时走兜底
+  }
+}
+
+// 按专长匹配医生
+const findVetBySpecialty = (keyword: string) => {
+  const hit = vets.value.find((v) =>
+    (v.specialties || []).some((s: string) => s.includes(keyword))
+  )
+  if (hit) {
+    return { id: hit.id, name: `${hit.realName}（${hit.title}）`, dept: (hit.specialties || []).join('/') }
+  }
+  return null
+}
 
 const handleTriage = () => {
   if (!symptomInput.value) return
@@ -77,28 +105,52 @@ const handleTriage = () => {
   userSymptom.value = symptomInput.value
   symptomInput.value = ''
   resultDept.value = ''
+  resultDoctor.value = ''
+  resultVetId.value = null
   isThinking.value = true
 
-  // 模拟网络请求和 AI 思考时间 (1.5秒)
+  // 模拟 AI 思考时间
   setTimeout(() => {
     isThinking.value = false
     const text = userSymptom.value.toLowerCase()
+    let match: { id: number; name: string; dept: string } | null = null
 
-    if (text.includes('吐') || text.includes('拉')) {
-      resultDept.value = '消化内科'
-      resultDoctor.value = '张医生（内科专家）' // 联动推荐
-    } else if (text.includes('皮肤') || text.includes('痒')) {
-      resultDept.value = '皮肤科'
-      resultDoctor.value = '李医生（主任兽医师）' // 联动推荐
-    } else if (text.includes('骨折') || text.includes('腿')) {
-      resultDept.value = '骨科'
-      resultDoctor.value = '王医生（高级外科专家）' // 联动推荐
+    if (text.includes('皮肤') || text.includes('痒') || text.includes('掉毛') || text.includes('红疹')) {
+      match = findVetBySpecialty('皮肤')
+    } else if (text.includes('吐') || text.includes('拉') || text.includes('腹泻') || text.includes('食欲')) {
+      match = findVetBySpecialty('内科')
+    } else if (text.includes('骨折') || text.includes('腿') || text.includes('外伤') || text.includes('手术')) {
+      match = findVetBySpecialty('外科')
+    } else if (text.includes('猫')) {
+      match = findVetBySpecialty('猫科')
+    } else {
+      // 默认推荐全科，取第一位医生
+      if (vets.value.length > 0) {
+        const v = vets.value[0]
+        match = { id: v.id, name: `${v.realName}（${v.title}）`, dept: (v.specialties || []).join('/') || '全科' }
+      }
+    }
+
+    if (match) {
+      resultDept.value = match.dept
+      resultDoctor.value = match.name
+      resultVetId.value = match.id
     } else {
       resultDept.value = '全科'
-      resultDoctor.value = '李医生（主任兽医师）'
+      resultDoctor.value = '请前往挂号大厅选择医生'
     }
-  }, 1500)
+  }, 1200)
 }
+
+const goBooking = () => {
+  // 跳转挂号页，带上推荐医生 id（如有）
+  if (resultVetId.value) {
+    sessionStorage.setItem('triage_recommend_vet', String(resultVetId.value))
+  }
+  router.push('/home/booking')
+}
+
+onMounted(fetchVets)
 </script>
 
 <style scoped>

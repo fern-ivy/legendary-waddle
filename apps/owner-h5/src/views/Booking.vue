@@ -80,6 +80,13 @@
         <el-button
           v-if="a.status === 'PENDING_PAY'"
           size="small"
+          type="primary"
+          :loading="payingId === a.id"
+          @click="handlePay(a)"
+        >去支付</el-button>
+        <el-button
+          v-if="a.status === 'PENDING_PAY'"
+          size="small"
           type="danger"
           plain
           :loading="cancellingId === a.id"
@@ -98,6 +105,7 @@ import { http } from '@petclinic/shared'
 // 支付超时分钟数（与后端 pay-timeout-minutes 对齐，仅用于提示展示）
 const payTimeoutMinutes = ref(15)
 const cancellingId = ref<number | null>(null)
+const payingId = ref<number | null>(null)
 
 // 宠物列表
 const pets = ref<any[]>([])
@@ -248,6 +256,34 @@ const handleBook = async (s: any) => {
     ElMessage.error('预约失败，请稍后重试')
   } finally {
     loadingId.value = null
+  }
+}
+
+// 支付预约（模拟支付，把待支付推进为已支付）
+const handlePay = async (a: any) => {
+  try {
+    await ElMessageBox.confirm(
+      `确认支付「${petName(a.petId)} · ${vetName(a.vetId)} · ${fmtTime2(a.scheduleStart)}」的预约费用吗？`,
+      '支付确认',
+      { confirmButtonText: '确认支付', cancelButtonText: '再想想', type: 'info' }
+    )
+  } catch (e) {
+    return // 用户取消
+  }
+
+  payingId.value = a.id
+  try {
+    const res: any = await http.post(`/appointment/appointments/${a.id}/pay`)
+    if (res.code === 0) {
+      ElMessage.success('支付成功，请按时到院就诊')
+      await fetchMine()
+    } else {
+      ElMessage.error(res.message || '支付失败')
+    }
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || '支付失败，请稍后重试')
+  } finally {
+    payingId.value = null
   }
 }
 
