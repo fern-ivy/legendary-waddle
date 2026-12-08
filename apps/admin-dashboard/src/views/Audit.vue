@@ -2,34 +2,80 @@
   <div class="page-container">
     <h2>📜 全局审计日志</h2>
     <el-card shadow="never" class="table-card">
-      <el-timeline>
-        <el-timeline-item
-          v-for="(log, index) in auditLogs"
-          :key="index"
-          :timestamp="log.time"
-          :type="log.type"
-          placement="top"
-          color="#00a2ff"
-        >
-          <div class="log-content">
-            <span class="operator">{{ log.operator }}</span>
-            <span class="action">{{ log.action }}</span>
-          </div>
-        </el-timeline-item>
-      </el-timeline>
+      <div v-loading="loading">
+        <el-empty v-if="!loading && logs.length === 0" description="暂无审计日志" />
+
+        <el-timeline v-else>
+          <el-timeline-item
+            v-for="log in logs"
+            :key="log.id"
+            :timestamp="fmtTime(log.createdAt)"
+            :type="actionType(log.action)"
+            placement="top"
+            color="#00a2ff"
+          >
+            <div class="log-content">
+              <span class="operator">{{ log.operatorRole }} #{{ log.operatorId }}</span>
+              <span class="action">{{ actionText(log.action) }} · {{ log.resource }}</span>
+            </div>
+          </el-timeline-item>
+        </el-timeline>
+      </div>
     </el-card>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
+import { ElMessage } from 'element-plus'
+import { http } from '@petclinic/shared'
 
-const auditLogs = ref([
-  { time: '2024-11-21 15:30:22', operator: '李医生 (VET)', action: '查看了宠物「旺财」的电子病历 (IP: 192.168.1.5)', type: 'primary' },
-  { time: '2024-11-21 14:12:05', operator: '张女士 (OWNER)', action: '修改了宠物「咪咪」的体重信息', type: 'success' },
-  { time: '2024-11-21 10:00:00', operator: '平台管理员 (ADMIN)', action: '审批通过了「萌兽医疗中心」的入驻申请', type: 'warning' },
-  { time: '2024-11-20 18:45:11', operator: '王医生 (VET)', action: '导出了近一个月的处方记录报表', type: 'danger' }
-])
+const logs = ref<any[]>([])
+const loading = ref(false)
+
+const actionText = (a: string) => {
+  const map: Record<string, string> = {
+    CREATE_RECORD: '创建病历',
+    VIEW_RECORD: '查看病历',
+    UPDATE_RECORD: '更新病历',
+    UPDATE_PRESCRIPTION: '更新处方',
+    EXPORT: '导出数据'
+  }
+  return map[a] || a
+}
+
+const actionType = (a: string) => {
+  const map: Record<string, string> = {
+    CREATE_RECORD: 'primary',
+    VIEW_RECORD: 'primary',
+    UPDATE_RECORD: 'warning',
+    EXPORT: 'danger'
+  }
+  return map[a] || 'info'
+}
+
+const fmtTime = (t: string) => {
+  if (!t) return '-'
+  return String(t).replace('T', ' ').substring(0, 19)
+}
+
+const fetchLogs = async () => {
+  loading.value = true
+  try {
+    const res: any = await http.get('/record/audit-logs', { params: { limit: 100 } })
+    if (res.code === 0) {
+      logs.value = res.data || []
+    } else {
+      ElMessage.error(res.message || '数据加载失败')
+    }
+  } catch (e) {
+    ElMessage.error('后端服务未启动或网络错误')
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(fetchLogs)
 </script>
 
 <style scoped>
@@ -39,6 +85,5 @@ h2 { color: #00a2ff; margin-bottom: 30px; }
 .log-content { display: flex; gap: 15px; font-size: 14px; }
 .operator { color: #fff; font-weight: bold; }
 .action { color: #889fbb; }
-/* 覆盖 Element Plus 时间线默认颜色 */
 :deep(.el-timeline-item__timestamp) { color: #889fbb; }
 </style>
