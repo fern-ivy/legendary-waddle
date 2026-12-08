@@ -59,6 +59,7 @@ public class VetServiceImpl implements VetService {
     @Override
     public IPage<VetVO> page(VetQueryRequest request) {
         LambdaQueryWrapper<Vet> wrapper = new LambdaQueryWrapper<Vet>()
+                .eq(request.getUserId() != null, Vet::getUserId, request.getUserId())
                 .like(StringUtils.hasText(request.getKeyword()), Vet::getRealName, request.getKeyword())
                 .orderByDesc(Vet::getId);
 

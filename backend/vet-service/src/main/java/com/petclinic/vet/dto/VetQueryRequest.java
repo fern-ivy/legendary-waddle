@@ -19,4 +19,7 @@ public class VetQueryRequest {
 
     /** 专长过滤，可为空 */
     private String specialty;
+
+    /** 按账号 ID 精确匹配（医生登录后定位自己的医生档案） */
+    private Long userId;
 }

@@ -64,4 +64,30 @@ public class AppointmentController {
     public Result<Appointment> cancel(@PathVariable Long id) {
         return Result.ok(appointmentService.cancelAppointment(id));
     }
+
+    /**
+     * 模拟支付：把「待支付」预约单流转为「已支付」。
+     */
+    @PostMapping("/{id}/pay")
+    public Result<Appointment> pay(@PathVariable Long id) {
+        return Result.ok(appointmentService.payAppointment(id));
+    }
+
+    /**
+     * 医生端待接诊列表：按医生 ID 查「已支付待接诊」预约单。
+     */
+    @GetMapping("/vet/pending")
+    public Result<IPage<AppointmentVO>> vetPending(@RequestParam Long vetId,
+                                                   @RequestParam(defaultValue = "1") long pageNum,
+                                                   @RequestParam(defaultValue = "50") long pageSize) {
+        return Result.ok(appointmentService.pageVetPending(vetId, pageNum, pageSize));
+    }
+
+    /**
+     * 医生完成接诊：把「已支付」预约单流转为「已完成」。
+     */
+    @PostMapping("/{id}/complete")
+    public Result<Appointment> complete(@PathVariable Long id, @RequestParam Long vetId) {
+        return Result.ok(appointmentService.completeAppointment(id, vetId));
+    }
 }

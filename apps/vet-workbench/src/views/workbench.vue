@@ -1,45 +1,226 @@
 <template>
   <div class="workbench">
-    <h1>医生工作台 - 接诊室</h1>
-    
-    <div class="pet-info">
-      <h3>当前就诊宠物：旺财（金毛，3岁）</h3>
-      <p>主诉：最近一周皮肤瘙痒，掉毛严重。</p>
+    <div class="page-header">
+      <h1>🩺 接诊台</h1>
+      <el-button v-if="!currentAppointment" @click="$router.push('/patients')">返回待接诊列表</el-button>
     </div>
 
-    <div class="ai-section">
-      <h3>🤖 AI 辅助诊断建议</h3>
-      <div class="ai-answer">
-        <p>根据症状描述，该宠物疑似患有<b>犬猫皮肤病</b>。建议进行皮肤刮片检查，排除真菌或螨虫感染。</p>
-      </div>
+    <!-- 未选择患者 -->
+    <el-empty v-if="!currentAppointment" description="请从「待接诊患者」列表选择患者开始接诊">
+      <el-button type="primary" @click="$router.push('/patients')">去选择患者</el-button>
+    </el-empty>
 
-      <!-- 溯源引用卡片 -->
-      <div class="citation-card">
-        <span class="cite-title">📚 参考来源</span>
-        <div class="cite-item">
-          [1] 《犬猫皮肤病学》P142 - 瘙痒性皮肤病的诊断流程
+    <template v-else>
+      <!-- 宠物信息卡片 -->
+      <el-card class="pet-card" shadow="never">
+        <div class="pet-header">
+          <div>
+            <h3>🐾 {{ pet.name || '未知宠物' }}</h3>
+            <p class="pet-meta">
+              {{ pet.breed || '-' }} · {{ petGenderText }} · 体重 {{ pet.weightKg || '-' }}kg
+            </p>
+          </div>
+          <el-tag type="warning">接诊中</el-tag>
         </div>
-      </div>
+        <div class="pet-detail">
+          <span>预约单号：{{ currentAppointment.appointmentNo }}</span>
+          <span>预约时段：{{ scheduleTime }}</span>
+        </div>
+      </el-card>
 
-      <!-- 写操作的二次确认红线 -->
-      <div class="confirm-box">
-        <p>⚠️ AI 建议执行写操作：</p>
-        <p><b>创建病历草稿：诊断结果填写为“疑似皮肤病”</b></p>
-        <button class="btn-confirm">确认写入</button>
-        <button class="btn-cancel">忽略</button>
-      </div>
-    </div>
+      <!-- 病历填写表单 -->
+      <el-card class="form-card" shadow="never">
+        <template #header>
+          <span class="card-title">📝 填写病历</span>
+        </template>
+
+        <el-form :model="recordForm" label-position="top" :rules="formRules" ref="formRef">
+          <el-form-item label="主诉" prop="chiefComplaint">
+            <el-input v-model="recordForm.chiefComplaint" type="textarea" :rows="3"
+              placeholder="如：最近一周皮肤瘙痒，掉毛严重，食欲正常…" />
+          </el-form-item>
+
+          <el-form-item label="诊断结果" prop="diagnosis">
+            <el-input v-model="recordForm.diagnosis" type="textarea" :rows="2"
+              placeholder="如：真菌性皮肤病" />
+          </el-form-item>
+
+          <el-form-item label="处方备注（可选）">
+            <el-input v-model="recordForm.prescription" type="textarea" :rows="2"
+              placeholder="如：注意饮食清淡，一周后复诊" />
+          </el-form-item>
+
+          <el-divider content-position="left">💊 处方明细</el-divider>
+
+          <div v-for="(item, idx) in recordForm.prescriptionItems" :key="idx" class="rx-item">
+            <el-input v-model="item.drugName" placeholder="药品名" style="width: 28%" />
+            <el-input v-model="item.dosage" placeholder="剂量（如 250mg）" style="width: 22%" />
+            <el-input v-model="item.usage" placeholder="用法（如 每日两次）" style="width: 38%" />
+            <el-button type="danger" text @click="removeRx(idx)">删除</el-button>
+          </div>
+          <el-button type="primary" plain size="small" @click="addRx">+ 添加药品</el-button>
+
+          <div class="form-actions">
+            <el-button type="primary" :loading="saving" @click="submitRecord">保存病历并完成接诊</el-button>
+          </div>
+        </el-form>
+      </el-card>
+    </template>
   </div>
 </template>
 
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import type { FormInstance } from 'element-plus'
+import { http } from '@petclinic/shared'
+import { useAuthStore } from '../stores/auth'
+
+const route = useRoute()
+const router = useRouter()
+const authStore = useAuthStore()
+
+const formRef = ref<FormInstance>()
+const saving = ref(false)
+const pet = ref<any>({})
+const currentAppointment = ref<any>(null)
+
+const recordForm = ref({
+  chiefComplaint: '',
+  diagnosis: '',
+  prescription: '',
+  prescriptionItems: [] as { drugName: string; dosage: string; usage: string }[]
+})
+
+const formRules = {
+  chiefComplaint: [{ required: true, message: '请填写主诉', trigger: 'blur' }],
+  diagnosis: [{ required: true, message: '请填写诊断结果', trigger: 'blur' }]
+}
+
+const petGenderText = computed(() => {
+  const g = pet.value.gender
+  if (g === 'MALE' || g === '公' || g === '雄') return '公'
+  if (g === 'FEMALE' || g === '母' || g === '雌') return '母'
+  return g || '-'
+})
+
+const scheduleTime = computed(() => {
+  const a = currentAppointment.value
+  if (!a || !a.scheduleStart) return '-'
+  const s = a.scheduleStart.replace('T', ' ').substring(5, 16)
+  const e = a.scheduleEnd ? a.scheduleEnd.replace('T', ' ').substring(11, 16) : ''
+  return `${s} - ${e}`
+})
+
+const addRx = () => {
+  recordForm.value.prescriptionItems.push({ drugName: '', dosage: '', usage: '' })
+}
+
+const removeRx = (idx: number) => {
+  recordForm.value.prescriptionItems.splice(idx, 1)
+}
+
+// 加载接诊上下文（从路由 query 传入）
+const loadContext = async () => {
+  const appointmentId = route.query.appointmentId
+  const petId = route.query.petId
+  if (!appointmentId || !petId) return
+
+  currentAppointment.value = {
+    id: Number(appointmentId),
+    petId: Number(petId),
+    vetId: Number(route.query.vetId),
+    appointmentNo: '',
+    scheduleStart: null,
+    scheduleEnd: null
+  }
+
+  // 拉取预约单详情（拿时段、单号）
+  try {
+    const apptRes: any = await http.get(`/appointment/appointments/${appointmentId}`)
+    const appt = apptRes?.data
+    if (appt) {
+      currentAppointment.value.appointmentNo = appt.appointmentNo || ''
+    }
+  } catch (e) {
+    console.warn('查询预约单失败', e)
+  }
+
+  // 拉取宠物详情
+  try {
+    const petRes: any = await http.get(`/pet/pets/${petId}`)
+    if (petRes?.data) pet.value = petRes.data
+  } catch (e) {
+    console.warn('查询宠物失败', e)
+  }
+}
+
+const submitRecord = async () => {
+  if (!formRef.value) return
+  await formRef.value.validate(async (valid) => {
+    if (!valid) return
+    if (!currentAppointment.value || !authStore.vetId) {
+      ElMessage.error('接诊信息缺失，请重新选择患者')
+      return
+    }
+
+    // 过滤空的处方明细
+    const items = recordForm.value.prescriptionItems
+      .filter((it) => it.drugName.trim() !== '')
+      .map((it) => ({ drugName: it.drugName, dosage: it.dosage, usage: it.usage }))
+
+    saving.value = true
+    try {
+      // 1. 创建病历
+      const res: any = await http.post('/record/records', {
+        appointmentId: currentAppointment.value.id,
+        petId: currentAppointment.value.petId,
+        vetId: authStore.vetId,
+        chiefComplaint: recordForm.value.chiefComplaint,
+        diagnosis: recordForm.value.diagnosis,
+        prescription: recordForm.value.prescription || '',
+        prescriptionItems: items
+      })
+      const record = res?.data
+      if (!record || !record.id) {
+        ElMessage.error('病历创建失败')
+        return
+      }
+
+      // 2. 完成接诊（预约状态流转 PAID -> DONE）
+      try {
+        await http.post(`/appointment/appointments/${currentAppointment.value.id}/complete`, null, {
+          params: { vetId: authStore.vetId }
+        })
+      } catch (e) {
+        console.warn('完成接诊状态流转失败', e)
+      }
+
+      ElMessage.success('病历保存成功，接诊完成')
+      router.push('/records')
+    } catch (e: any) {
+      ElMessage.error(e?.response?.data?.message || '病历保存失败')
+    } finally {
+      saving.value = false
+    }
+  })
+}
+
+onMounted(loadContext)
+</script>
+
 <style scoped>
-.workbench { padding: 20px; font-family: sans-serif; max-width: 800px; }
-.pet-info { background: #f4f4f5; padding: 15px; border-radius: 8px; margin-bottom: 20px; }
-.ai-section { border: 1px solid #409eff; border-radius: 8px; padding: 20px; background: #f0f7ff; }
-.ai-answer { margin: 15px 0; line-height: 1.6; }
-.citation-card { background: #fff; border-left: 4px solid #e6a23c; padding: 10px; margin-bottom: 20px; font-size: 14px; color: #666;}
-.cite-title { font-weight: bold; color: #e6a23c; display: block; margin-bottom: 5px; }
-.confirm-box { background: #fef0f0; border: 1px solid #f56c6c; padding: 15px; border-radius: 6px; }
-.btn-confirm { background: #f56c6c; color: #fff; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; margin-right: 10px;}
-.btn-cancel { background: #fff; color: #666; border: 1px solid #ccc; padding: 8px 16px; border-radius: 4px; cursor: pointer;}
+.workbench { padding: 20px; background: #fff; border-radius: 8px; margin: 20px; max-width: 900px; }
+.page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.page-header h1 { margin: 0; font-size: 20px; color: #333; }
+.pet-card { margin-bottom: 20px; border: 1px solid #ebeef5; }
+.pet-header { display: flex; justify-content: space-between; align-items: flex-start; }
+.pet-header h3 { margin: 0 0 6px 0; color: #303133; }
+.pet-meta { margin: 0; color: #909399; font-size: 13px; }
+.pet-detail { margin-top: 12px; display: flex; gap: 24px; color: #606266; font-size: 13px; }
+.form-card { border: 1px solid #ebeef5; }
+.card-title { font-weight: 600; color: #303133; }
+.rx-item { display: flex; gap: 10px; margin-bottom: 10px; align-items: center; }
+.form-actions { margin-top: 24px; }
 </style>

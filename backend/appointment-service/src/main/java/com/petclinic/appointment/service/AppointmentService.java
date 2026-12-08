@@ -144,6 +144,110 @@ public class AppointmentService {
         return appointment;
     }
 
+    /**
+     * 模拟支付：把「待支付」预约单流转为「已支付」。
+     *
+     * <p>真实场景由支付网关回调驱动，此处为演示闭环，仅校验归属与状态后置为 PAID。
+     * 支付后预约单进入医生端「待接诊」队列。</p>
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public Appointment payAppointment(Long appointmentId) {
+        Long ownerId = TenantContext.userId();
+        if (ownerId == null) {
+            throw new BizException(ErrorCode.UNAUTHORIZED);
+        }
+
+        Appointment appointment = appointmentMapper.selectById(appointmentId);
+        if (appointment == null) {
+            throw new BizException(ErrorCode.APPOINTMENT_NOT_FOUND);
+        }
+        if (!ownerId.equals(appointment.getOwnerId())) {
+            throw new BizException(ErrorCode.FORBIDDEN);
+        }
+        if (!Appointment.STATUS_PENDING_PAY.equals(appointment.getStatus())) {
+            throw new BizException(ErrorCode.CANCEL_NOT_ALLOWED);
+        }
+
+        Appointment update = new Appointment();
+        update.setId(appointmentId);
+        update.setStatus(Appointment.STATUS_PAID);
+        update.setPaidAt(LocalDateTime.now());
+        appointmentMapper.updateById(update);
+
+        log.info("预约支付成功 appointmentId={}", appointmentId);
+        appointment.setStatus(Appointment.STATUS_PAID);
+        appointment.setPaidAt(update.getPaidAt());
+        return appointment;
+    }
+
+    /**
+     * 医生端待接诊列表：按医生 ID 查询「已支付、待接诊」的预约单（含号源时段）。
+     *
+     * <p>医生端展示需宠物名/品种等，因无跨服务调用，前端拿到 petId 后自行
+     * join /pet/pets/{id}（与 owner-h5 一致）。</p>
+     */
+    public IPage<AppointmentVO> pageVetPending(Long vetId, long pageNum, long pageSize) {
+        if (vetId == null) {
+            throw new BizException(ErrorCode.PARAM_INVALID, "医生 ID 不能为空");
+        }
+
+        Page<Appointment> page = appointmentMapper.selectPage(
+                new Page<>(pageNum, pageSize),
+                new LambdaQueryWrapper<Appointment>()
+                        .eq(Appointment::getVetId, vetId)
+                        .eq(Appointment::getStatus, Appointment.STATUS_PAID)
+                        .orderByAsc(Appointment::getCreatedAt));
+
+        List<AppointmentVO> records = page.getRecords().stream()
+                .map(a -> {
+                    AppointmentVO vo = AppointmentVO.from(a);
+                    Schedule schedule = scheduleMapper.selectById(a.getScheduleId());
+                    if (schedule != null) {
+                        vo.setScheduleStart(schedule.getStartTime());
+                        vo.setScheduleEnd(schedule.getEndTime());
+                    }
+                    return vo;
+                })
+                .toList();
+
+        Page<AppointmentVO> voPage = new Page<>(pageNum, pageSize, page.getTotal());
+        voPage.setRecords(records);
+        return voPage;
+    }
+
+    /**
+     * 医生完成接诊：把「已支付」预约单流转为「已完成」。
+     *
+     * <p>归属校验：只有该预约对应的医生可完成接诊；幂等：已完成后重复操作返回业务错误。</p>
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public Appointment completeAppointment(Long appointmentId, Long vetId) {
+        if (vetId == null) {
+            throw new BizException(ErrorCode.UNAUTHORIZED);
+        }
+
+        Appointment appointment = appointmentMapper.selectById(appointmentId);
+        if (appointment == null) {
+            throw new BizException(ErrorCode.APPOINTMENT_NOT_FOUND);
+        }
+        // 归属校验：只能完成自己的接诊
+        if (!vetId.equals(appointment.getVetId())) {
+            throw new BizException(ErrorCode.FORBIDDEN);
+        }
+        if (!Appointment.STATUS_PAID.equals(appointment.getStatus())) {
+            throw new BizException(ErrorCode.CANCEL_NOT_ALLOWED);
+        }
+
+        Appointment update = new Appointment();
+        update.setId(appointmentId);
+        update.setStatus(Appointment.STATUS_DONE);
+        appointmentMapper.updateById(update);
+
+        log.info("医生完成接诊 appointmentId={} vetId={}", appointmentId, vetId);
+        appointment.setStatus(Appointment.STATUS_DONE);
+        return appointment;
+    }
+
     private String generateAppointmentNo() {
         return "AP" + System.currentTimeMillis()
                 + UUID.randomUUID().toString().replace("-", "").substring(0, 8).toUpperCase();

@@ -2,14 +2,13 @@
   <div class="records-page">
     <div class="header">
       <h2>📁 电子病历库</h2>
-      <p>所有加密病历均需通过鉴权后方可查看，操作将记录审计日志</p>
+      <p>所有病历均加密存储，查看操作会记录审计日志</p>
     </div>
 
-    <el-table :data="recordList" style="width: 100%" stripe border>
+    <el-table :data="recordList" style="width: 100%" stripe border v-loading="loading">
       <el-table-column prop="petName" label="宠物" width="120" />
-      <el-table-column prop="doctor" label="接诊医生" width="120" />
-      <el-table-column prop="date" label="就诊时间" width="180" />
       <el-table-column prop="diagnosis" label="诊断结果" />
+      <el-table-column prop="createdAt" label="就诊时间" width="180" />
       <el-table-column label="状态" width="100">
         <template #default>
           <el-tag type="success" effect="plain">已归档</el-tag>
@@ -24,13 +23,24 @@
       </el-table-column>
     </el-table>
 
+    <el-empty v-if="!loading && recordList.length === 0" description="暂无病历记录" />
+
     <!-- 病历详情弹窗 -->
     <el-dialog v-model="showDetail" title="电子病历详情（密文解密展示）" width="600px">
-      <div class="record-detail">
-        <p><b>宠物姓名：</b>{{ currentRecord.petName }}</p>
-        <p><b>主诉：</b>最近一周皮肤瘙痒，掉毛严重。</p>
+      <div class="record-detail" v-loading="detailLoading">
+        <p><b>宠物：</b>{{ currentRecord.petName }}</p>
+        <p><b>就诊时间：</b>{{ currentRecord.createdAt }}</p>
+        <p><b>主诉：</b>{{ currentRecord.chiefComplaint }}</p>
         <p><b>诊断结果：</b>{{ currentRecord.diagnosis }}</p>
-        <p><b>处方：</b>阿莫西林克拉维酸钾片，每日两次，连用7天。</p>
+        <p><b>处方备注：</b>{{ currentRecord.prescription || '无' }}</p>
+
+        <div v-if="currentRecord.prescriptionItems && currentRecord.prescriptionItems.length" class="rx-list">
+          <b>处方明细：</b>
+          <div v-for="(item, idx) in currentRecord.prescriptionItems" :key="idx" class="rx-row">
+            {{ item.drugName }}（{{ item.dosage || '-' }}）{{ item.usage || '' }}
+          </div>
+        </div>
+
         <div class="alert-box">
           🔒 审计提示：本次病历查看行为已被记录。
         </div>
@@ -40,23 +50,78 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { http } from '@petclinic/shared'
+import { useAuthStore } from '../stores/auth'
 
+const authStore = useAuthStore()
+
+const loading = ref(false)
+const detailLoading = ref(false)
 const showDetail = ref(false)
 const currentRecord = ref<any>({})
+const recordList = ref<any[]>([])
 
-const recordList = ref([
-  { id: 1, petName: '旺财', doctor: '李医生', date: '2024-11-20 14:30', diagnosis: '真菌性皮肤病' },
-  { id: 2, petName: '咪咪', doctor: '王医生', date: '2024-11-19 10:15', diagnosis: '急性肠胃炎' },
-])
-
-const viewRecord = (row: any) => {
-  currentRecord.value = row
-  showDetail.value = true
-  // 模拟向后端发送审计日志
-  ElMessage.success('病历解密成功，操作已记录')
+const formatTime = (t: string) => {
+  if (!t) return '-'
+  return t.replace('T', ' ').substring(0, 16)
 }
+
+const fetchRecords = async () => {
+  if (!authStore.vetId) {
+    ElMessage.warning('未定位到医生档案，请重新登录')
+    return
+  }
+  loading.value = true
+  try {
+    const res: any = await http.get('/record/records', {
+      params: { vetId: authStore.vetId, pageNum: 1, pageSize: 50 }
+    })
+    const records = res?.data?.records || res?.records || []
+
+    // join 宠物名
+    const list = await Promise.all(records.map(async (r: any) => {
+      let petName = '未知'
+      try {
+        const petRes: any = await http.get(`/pet/pets/${r.petId}`)
+        if (petRes?.data?.name) petName = petRes.data.name
+      } catch (e) { /* ignore */ }
+      return { ...r, petName, createdAt: formatTime(r.createdAt) }
+    }))
+
+    recordList.value = list
+  } catch (e) {
+    ElMessage.error('拉取病历列表失败')
+  } finally {
+    loading.value = false
+  }
+}
+
+const viewRecord = async (row: any) => {
+  currentRecord.value = { ...row }
+  showDetail.value = true
+  detailLoading.value = true
+  try {
+    // 调详情接口（后端会记录 VIEW_RECORD 审计）
+    const res: any = await http.get(`/record/records/${row.id}`)
+    if (res?.data) {
+      const d = res.data
+      currentRecord.value = {
+        ...currentRecord.value,
+        ...d,
+        createdAt: formatTime(d.createdAt)
+      }
+    }
+    ElMessage.success('病历解密成功，操作已记录')
+  } catch (e) {
+    ElMessage.error('病历详情加载失败')
+  } finally {
+    detailLoading.value = false
+  }
+}
+
+onMounted(fetchRecords)
 </script>
 
 <style scoped>
@@ -64,6 +129,8 @@ const viewRecord = (row: any) => {
 .header { margin-bottom: 20px; }
 .header h2 { margin: 0 0 5px 0; color: #303133; }
 .header p { color: #909399; font-size: 13px; }
-.record-detail p { line-height: 1.8; color: #606266; }
+.record-detail p { line-height: 1.8; color: #606266; margin: 6px 0; }
+.rx-list { margin-top: 10px; color: #606266; }
+.rx-row { padding: 6px 10px; background: #f5f7fa; border-radius: 4px; margin: 6px 0; font-size: 13px; }
 .alert-box { margin-top: 20px; padding: 10px; background: #fdf6ec; color: #e6a23c; border-radius: 6px; font-size: 13px; }
 </style>
