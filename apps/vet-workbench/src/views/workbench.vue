@@ -96,6 +96,26 @@
           </div>
           <el-button type="primary" plain size="small" @click="addRx">+ 添加药品</el-button>
 
+          <el-divider content-position="left">📅 随访计划（可选）</el-divider>
+
+          <div class="followup-block">
+            <el-switch v-model="followUpEnabled" active-text="为该宠物开具随访计划" />
+            <template v-if="followUpEnabled">
+              <div class="followup-row">
+                <el-select v-model="followUpForm.type" placeholder="计划类型" style="width: 160px">
+                  <el-option label="复诊" value="REVISIT" />
+                  <el-option label="疫苗接种" value="VACCINE" />
+                  <el-option label="复查" value="REVIEW" />
+                </el-select>
+                <el-date-picker v-model="followUpForm.plannedDate" type="date" placeholder="计划日期"
+                  value-format="YYYY-MM-DD" style="width: 180px" />
+              </div>
+              <el-input v-model="followUpForm.title" placeholder="计划标题（如：一周后复诊皮肤情况）" style="margin-top: 10px" />
+              <el-input v-model="followUpForm.content" type="textarea" :rows="2"
+                placeholder="计划说明（如：按时用药，注意伤口清洁，如有异常及时就医）" style="margin-top: 10px" />
+            </template>
+          </div>
+
           <div class="form-actions">
             <el-button type="primary" :loading="saving" @click="submitRecord">保存病历并完成接诊</el-button>
           </div>
@@ -132,6 +152,15 @@ const recordForm = ref({
   diagnosis: '',
   prescription: '',
   prescriptionItems: [] as { drugName: string; dosage: string; usage: string }[]
+})
+
+// 随访计划
+const followUpEnabled = ref(false)
+const followUpForm = ref({
+  type: 'REVISIT',
+  plannedDate: '',
+  title: '',
+  content: ''
 })
 
 const formRules = {
@@ -261,6 +290,24 @@ const submitRecord = async () => {
         return
       }
 
+      // 1.5 开具随访计划（若启用且填写完整）
+      if (followUpEnabled.value && followUpForm.value.plannedDate && followUpForm.value.title.trim()) {
+        try {
+          await http.post('/record/follow-ups', {
+            recordId: record.id,
+            petId: currentAppointment.value.petId,
+            vetId: authStore.vetId,
+            type: followUpForm.value.type,
+            title: followUpForm.value.title,
+            content: followUpForm.value.content || '',
+            plannedDate: followUpForm.value.plannedDate
+          })
+        } catch (e) {
+          console.warn('开具随访计划失败', e)
+          ElMessage.warning('随访计划开具失败，已保存病历')
+        }
+      }
+
       // 2. 完成接诊（预约状态流转 PAID -> DONE）
       try {
         await http.post(`/appointment/appointments/${currentAppointment.value.id}/complete`, null, {
@@ -303,5 +350,7 @@ onMounted(loadContext)
 .form-card { border: 1px solid #ebeef5; }
 .card-title { font-weight: 600; color: #303133; }
 .rx-item { display: flex; gap: 10px; margin-bottom: 10px; align-items: center; }
+.followup-block { background: #f8fafc; border: 1px dashed #dcdfe6; border-radius: 6px; padding: 14px; }
+.followup-row { display: flex; gap: 12px; margin-top: 12px; }
 .form-actions { margin-top: 24px; }
 </style>
