@@ -7,6 +7,7 @@ import com.petclinic.common.error.BizException;
 import com.petclinic.common.error.ErrorCode;
 import com.petclinic.common.tenant.TenantContext;
 import com.petclinic.common.tenant.TenantUser;
+import com.petclinic.record.client.PetClient;
 import com.petclinic.record.crypto.AesGcmCipher;
 import com.petclinic.record.dto.MedicalRecordCreateRequest;
 import com.petclinic.record.dto.MedicalRecordQueryRequest;
@@ -53,6 +54,7 @@ public class MedicalRecordServiceImpl implements MedicalRecordService {
     private final PrescriptionMapper prescriptionMapper;
     private final AuditLogMapper auditLogMapper;
     private final AesGcmCipher aesGcmCipher;
+    private final PetClient petClient;
 
     @Value("${petclinic.crypto.key-version:1}")
     private Integer keyVersion;
@@ -83,6 +85,15 @@ public class MedicalRecordServiceImpl implements MedicalRecordService {
 
     @Override
     public IPage<MedicalRecordVO> page(MedicalRecordQueryRequest request) {
+        // 归属校验：主人（OWNER）只能查自己名下的宠物病历
+        if (isOwnerOnly()) {
+            if (request.getPetId() == null) {
+                // 主人必须按宠物过滤，禁止跨宠物拉全量病历
+                throw new BizException(ErrorCode.FORBIDDEN, "仅可查询本人名下宠物的病历");
+            }
+            assertOwnedPet(request.getPetId());
+        }
+
         LambdaQueryWrapper<MedicalRecord> wrapper = new LambdaQueryWrapper<MedicalRecord>()
                 .eq(request.getPetId() != null, MedicalRecord::getPetId, request.getPetId())
                 .eq(request.getVetId() != null, MedicalRecord::getVetId, request.getVetId())
@@ -100,6 +111,10 @@ public class MedicalRecordServiceImpl implements MedicalRecordService {
     @Override
     public MedicalRecordVO getById(Long id) {
         MedicalRecord record = requireRecord(id);
+        // 归属校验：主人只能看自己宠物的病历
+        if (isOwnerOnly()) {
+            assertOwnedPet(record.getPetId());
+        }
         List<PrescriptionVO> items = listPrescriptions(id);
 
         // 记录查看审计
@@ -112,6 +127,10 @@ public class MedicalRecordServiceImpl implements MedicalRecordService {
     @Transactional
     public MedicalRecordVO update(Long id, MedicalRecordUpdateRequest request) {
         MedicalRecord record = requireRecord(id);
+        // 归属校验：主人只能改自己宠物的病历（医生/管理员不受限）
+        if (isOwnerOnly()) {
+            assertOwnedPet(record.getPetId());
+        }
 
         String beforeDigest = digest(decrypt(record.getDiagnosis()));
 
@@ -145,6 +164,47 @@ public class MedicalRecordServiceImpl implements MedicalRecordService {
             throw new BizException(ErrorCode.NOT_FOUND, "病历不存在");
         }
         return record;
+    }
+
+    /**
+     * 当前请求是否为「仅主人」角色（不含医生/管理员）。
+     *
+     * <p>医生（VET）为诊疗需要可跨宠物查看病历；管理员（ADMIN）可全局查看；
+     * 普通主人（OWNER）只能访问自己名下的宠物病历。</p>
+     */
+    private boolean isOwnerOnly() {
+        TenantUser user = TenantContext.get();
+        if (user == null || user.getRoles() == null || user.getRoles().isEmpty()) {
+            return true; // 无角色信息时按最严格处理
+        }
+        return !user.getRoles().contains("VET") && !user.getRoles().contains("ADMIN");
+    }
+
+    /**
+     * 校验宠物归属当前用户（主人视角），非本人宠物一律抛「宠物不存在」避免越权探测。
+     *
+     * <p>通过 Feign 调 pet-service 内部接口获取宠物 ownerId。</p>
+     */
+    private void assertOwnedPet(Long petId) {
+        Long userId = TenantContext.userId();
+        if (userId == null) {
+            throw new BizException(ErrorCode.UNAUTHORIZED, "未登录");
+        }
+        try {
+            var result = petClient.getOwner(petId);
+            if (result == null || result.getData() == null) {
+                throw new BizException(ErrorCode.NOT_FOUND, "宠物不存在");
+            }
+            Long ownerId = result.getData().getOwnerId();
+            if (ownerId == null || !ownerId.equals(userId)) {
+                throw new BizException(ErrorCode.NOT_FOUND, "宠物不存在");
+            }
+        } catch (BizException e) {
+            throw e;
+        } catch (Exception e) {
+            // 服务不可用时不放行（fail-closed），避免降级成越权
+            throw new BizException(ErrorCode.SYSTEM_ERROR, "归属校验服务暂不可用，请稍后再试");
+        }
     }
 
     /** 查询处方明细 */
