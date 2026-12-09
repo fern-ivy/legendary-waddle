@@ -99,6 +99,20 @@ const findVetBySpecialty = (keyword: string) => {
   return null
 }
 
+// 按症状关键词匹配科室（皮肤科/内科/外科/影像科）
+const matchDeptBySymptom = (text: string): string => {
+  // 皮肤科：皮肤、瘙痒、掉毛、红疹、脱毛、皮屑、真菌、耳螨
+  if (/(皮肤|痒|掉毛|脱毛|红疹|皮疹|皮屑|真菌|癣|耳螨|湿疹)/.test(text)) return '皮肤科'
+  // 外科：骨折、外伤、伤口、手术、腿、外伤、扭伤、脱臼、肿瘤切除
+  if (/(骨折|外伤|伤口|手术|扭伤|脱臼|摔|撞|夹伤|缝针)/.test(text)) return '外科'
+  // 影像科：拍片、B超、X光、CT、检查（影像相关）
+  if (/(拍片|b超|x光|ct|影像|检查|dr|超声)/.test(text)) return '影像科'
+  // 内科（含呼吸道、消化道等全身性疾病）：咳嗽、喷嚏、流鼻涕、发烧、呼吸、呕吐、腹泻、食欲、精神差、抽搐等
+  if (/(咳嗽|咳|喷嚏|流鼻涕|鼻涕|发烧|发热|呼吸|喘|呕吐|吐|腹泻|拉稀|拉肚子|食欲|不吃|精神|抽搐|癫痫|尿血|便血|黄疸|贫血)/.test(text)) return '内科'
+  // 默认归内科（全身性、未明确症状先看内科）
+  return '内科'
+}
+
 const handleTriage = () => {
   if (!symptomInput.value) return
 
@@ -115,29 +129,30 @@ const handleTriage = () => {
     const text = userSymptom.value.toLowerCase()
     let match: { id: number; name: string; dept: string } | null = null
 
-    if (text.includes('皮肤') || text.includes('痒') || text.includes('掉毛') || text.includes('红疹')) {
-      match = findVetBySpecialty('皮肤')
-    } else if (text.includes('吐') || text.includes('拉') || text.includes('腹泻') || text.includes('食欲')) {
-      match = findVetBySpecialty('内科')
-    } else if (text.includes('骨折') || text.includes('腿') || text.includes('外伤') || text.includes('手术')) {
-      match = findVetBySpecialty('外科')
-    } else if (text.includes('猫')) {
-      match = findVetBySpecialty('猫科')
-    } else {
-      // 默认推荐全科，取第一位医生
-      if (vets.value.length > 0) {
-        const v = vets.value[0]
-        match = { id: v.id, name: `${v.realName}（${v.title}）`, dept: (v.specialties || []).join('/') || '全科' }
-      }
-    }
+    const dept = matchDeptBySymptom(text)
+    // 用科室关键词去匹配医生专长（"内科"直接匹配，避免 replace 误删）
+    const keyword = dept === '内科' ? '内' : dept.replace('科', '')
+    match = findVetBySpecialty(keyword)
 
     if (match) {
       resultDept.value = match.dept
       resultDoctor.value = match.name
       resultVetId.value = match.id
     } else {
-      resultDept.value = '全科'
-      resultDoctor.value = '请前往挂号大厅选择医生'
+      // 没有对应专长医生时，兜底给内科医生；再没有则提示去挂号大厅
+      const fallback = findVetBySpecialty('内') || (vets.value.length > 0 ? {
+        id: vets.value[0].id,
+        name: `${vets.value[0].realName}（${vets.value[0].title}）`,
+        dept: (vets.value[0].specialties || []).join('/') || '全科',
+      } : null)
+      if (fallback) {
+        resultDept.value = fallback.dept
+        resultDoctor.value = fallback.name
+        resultVetId.value = fallback.id
+      } else {
+        resultDept.value = '全科'
+        resultDoctor.value = '请前往挂号大厅选择医生'
+      }
     }
   }, 1200)
 }

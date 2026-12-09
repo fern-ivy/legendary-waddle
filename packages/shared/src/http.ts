@@ -17,7 +17,6 @@
 // });
 
 import axios from 'axios';
-import { refreshToken } from './auth';
 
 const http = axios.create({
     baseURL: '/api',
@@ -37,12 +36,16 @@ http.interceptors.request.use((config) => {
 
 http.interceptors.response.use(
     (res) => res.data,
-    async (err) => {
+    (err) => {
         const status = err.response?.status;
         if (status === 401) {
-            const newToken = await refreshToken();
-            err.config.headers.Authorization = `Bearer ${newToken}`;
-            return http(err.config);
+            // 后端没有 refresh 接口（token 有效期 2 小时），这里直接清登录态回登录页。
+            // 若继续用假 token 重试，会 401 → 刷新 → 再 401 死循环，页面直接卡住。
+            localStorage.removeItem('access_token');
+            const base = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
+            if (!location.pathname.endsWith('/login')) {
+                location.href = `${base}/login`;
+            }
         }
         if (status === 409) {
             console.warn('409 冲突：可能是号源已满');

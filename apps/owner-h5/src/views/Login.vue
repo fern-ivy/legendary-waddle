@@ -6,6 +6,28 @@
         <p>欢迎回来，请登录您的账号</p>
       </div>
 
+      <!-- 身份选择：主人 / 医生 -->
+      <div class="role-switch">
+        <div
+          class="role-option"
+          :class="{ active: role === 'owner' }"
+          @click="switchRole('owner')"
+        >
+          <span class="role-icon">🐱</span>
+          <span class="role-name">我是主人</span>
+          <span class="role-desc">宠物家长入口</span>
+        </div>
+        <div
+          class="role-option"
+          :class="{ active: role === 'vet' }"
+          @click="switchRole('vet')"
+        >
+          <span class="role-icon">🩺</span>
+          <span class="role-name">我是医生</span>
+          <span class="role-desc">兽医工作台入口</span>
+        </div>
+      </div>
+
       <!-- 登录表单 -->
       <el-form :model="loginForm" :rules="rules" ref="formRef" label-position="top" size="large">
         <!-- 账号输入：支持手机/工号/邮箱 -->
@@ -102,6 +124,7 @@ const authStore = useAuthStore()
 const formRef = ref<FormInstance>()
 
 // 状态控制
+const role = ref<'owner' | 'vet'>('owner') // 当前选择的身份
 const loading = ref(false)
 const showCaptcha = ref(false) // 是否显示验证码
 const errorCount = ref(0) // 密码错误次数
@@ -140,6 +163,14 @@ const refreshCaptcha = () => {
   }
   captchaCode.value = code
 }
+
+// 切换身份
+const switchRole = (r: 'owner' | 'vet') => {
+  role.value = r
+}
+
+// 医生端地址（开发默认 5174，生产通过环境变量覆盖）
+const vetUrl = import.meta.env.VITE_VET_URL || 'http://localhost:5174'
 
 // 核心登录逻辑
 const handleLogin = async () => {
@@ -186,7 +217,23 @@ const handleLogin = async () => {
         return
       }
 
-      // 登录成功：token 在 data.data.token，user 在 data.data.user
+      // 医生身份：校验角色必须是 VET，然后跳转医生端
+      if (role.value === 'vet') {
+        const user = data.data.user
+        if (!user || user.role !== 'VET') {
+          ElMessage.error('该账号不是医生角色，请选择「我是主人」登录')
+          return
+        }
+        // 保存登录态，让医生端能识别已登录
+        authStore.setLoginInfo(data.data.token, 't001', loginForm.account)
+        ElMessage.success('登录成功，正在进入医生工作台…')
+        // 跳转到医生端（跨端口，token + userId 通过 URL 参数传递，医生端登录页会接收并写入 localStorage）
+        const uid = user && user.id ? user.id : ''
+        window.location.href = `${vetUrl}/login?token=${encodeURIComponent(data.data.token)}&account=${encodeURIComponent(loginForm.account)}&uid=${encodeURIComponent(uid)}`
+        return
+      }
+
+      // 主人身份：登录成功，token 在 data.data.token
       authStore.setLoginInfo(data.data.token, 't001', loginForm.account)
       ElMessage.success('登录成功')
       router.push('/home')
@@ -271,6 +318,50 @@ const handleForgotPwd = () => {
 .login-header p {
   color: #909399;
   font-size: 14px;
+}
+
+/* 身份选择 */
+.role-switch {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.role-option {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 8px;
+  border: 2px solid #e4e7ed;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.2s;
+  user-select: none;
+}
+.role-option:hover {
+  border-color: #a0cfff;
+  background: #f5f9ff;
+}
+.role-option.active {
+  border-color: #2b7cff;
+  background: #ecf5ff;
+}
+.role-icon {
+  font-size: 26px;
+  line-height: 1;
+}
+.role-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: #303133;
+}
+.role-option.active .role-name {
+  color: #2b7cff;
+}
+.role-desc {
+  font-size: 12px;
+  color: #909399;
 }
 
 .captcha-row {
