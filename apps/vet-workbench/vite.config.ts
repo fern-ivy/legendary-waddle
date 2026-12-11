@@ -1,15 +1,17 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
-export default defineConfig({
+// 开发时挂在根路径（http://localhost:5174/），构建后挂在 /vet/（Nginx 子路径）
+export default defineConfig(({ command }) => ({
+  base: command === 'build' ? '/vet/' : '/',
   plugins: [vue()],
   server: {
     port: 5174,
     proxy: {
       '/api': {
-        target: 'http://localhost:9000',
+        target: 'http://localhost:8080',
         changeOrigin: true,
       },
     },
   },
-})
+}))

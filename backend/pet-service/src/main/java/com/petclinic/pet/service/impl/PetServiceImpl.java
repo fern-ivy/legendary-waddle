@@ -7,6 +7,7 @@ import com.petclinic.common.error.BizException;
 import com.petclinic.common.error.ErrorCode;
 import com.petclinic.common.tenant.TenantContext;
 import com.petclinic.pet.dto.PetCreateRequest;
+import com.petclinic.pet.dto.PetOwnerVO;
 import com.petclinic.pet.dto.PetQueryRequest;
 import com.petclinic.pet.dto.PetUpdateRequest;
 import com.petclinic.pet.dto.PetVO;
@@ -105,6 +106,16 @@ public class PetServiceImpl implements PetService {
         requireOwnedPet(id);
         // @TableLogic 会把 deleteById 转为 UPDATE deleted=1（逻辑删除）
         petMapper.deleteById(id);
+    }
+
+    @Override
+    public PetOwnerVO getOwner(Long id) {
+        // 内部服务间调用：只读归属，不做主人校验（调用方自行判断权限）
+        Pet pet = petMapper.selectById(id);
+        if (pet == null) {
+            throw new BizException(ErrorCode.NOT_FOUND, "宠物不存在");
+        }
+        return new PetOwnerVO(pet.getId(), pet.getOwnerId());
     }
 
     /** 取当前登录用户 ID，未登录则抛异常 */

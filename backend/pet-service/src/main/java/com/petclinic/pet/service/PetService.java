@@ -2,6 +2,7 @@ package com.petclinic.pet.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.petclinic.pet.dto.PetCreateRequest;
+import com.petclinic.pet.dto.PetOwnerVO;
 import com.petclinic.pet.dto.PetQueryRequest;
 import com.petclinic.pet.dto.PetUpdateRequest;
 import com.petclinic.pet.dto.PetVO;
@@ -25,4 +26,7 @@ public interface PetService {
 
     /** 删除宠物（逻辑删除，含主人校验） */
     void delete(Long id);
+
+    /** 查询宠物归属（内部服务间调用，不做主人校验，仅返回 petId/ownerId） */
+    PetOwnerVO getOwner(Long id);
 }
