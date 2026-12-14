@@ -9,7 +9,9 @@ import lombok.Data;
 public class PrescriptionVO {
 
     private Long id;
+    private Long drugId;
     private String drugName;
     private String dosage;
     private String usage;
+    private Integer quantity;
 }

@@ -7,6 +7,7 @@ export const useAuthStore = defineStore('auth', () => {
     const account = ref<string>(localStorage.getItem('user_account') || '')
     const vetId = ref<number | null>(localStorage.getItem('vet_id') ? Number(localStorage.getItem('vet_id')) : null)
     const vetName = ref<string>(localStorage.getItem('vet_name') || '')
+    const hospitalName = ref<string>(localStorage.getItem('hospital_name') || '')
 
     const setLoginInfo = (newToken: string, newTenantId: string, newAccount?: string) => {
         token.value = newToken
@@ -27,18 +28,26 @@ export const useAuthStore = defineStore('auth', () => {
         if (name) localStorage.setItem('vet_name', name)
     }
 
+    // 医院账号登录后记录医院名称
+    const setHospitalInfo = (name: string) => {
+        hospitalName.value = name
+        localStorage.setItem('hospital_name', name)
+    }
+
     const logout = () => {
         token.value = ''
         tenantId.value = ''
         account.value = ''
         vetId.value = null
         vetName.value = ''
+        hospitalName.value = ''
         localStorage.removeItem('access_token')
         localStorage.removeItem('tenant_id')
         localStorage.removeItem('user_account')
         localStorage.removeItem('vet_id')
         localStorage.removeItem('vet_name')
+        localStorage.removeItem('hospital_name')
     }
 
-    return { token, tenantId, account, vetId, vetName, setLoginInfo, setVetInfo, logout }
+    return { token, tenantId, account, vetId, vetName, hospitalName, setLoginInfo, setVetInfo, setHospitalInfo, logout }
 })

@@ -3,7 +3,7 @@
 # 用途：一次性启动 6 个后端 + 3 个前端，进程尽量持久化
 # 说明：用 setsid 让每个服务脱离当前 shell，避免被回收
 
-BASE="/c/Users/mmm/Desktop/宠物/legendary-waddle"
+BASE="/x/桌面/宠物/legendary-waddle"
 JAVA="Y:/bin/java.exe"
 BACKEND="$BASE/backend"
 

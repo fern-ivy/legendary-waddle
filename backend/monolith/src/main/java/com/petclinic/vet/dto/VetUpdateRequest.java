@@ -20,6 +20,9 @@ public class VetUpdateRequest {
     @Size(max = 64, message = "执业证号过长")
     private String licenseNo;
 
+    @Size(max = 32, message = "科室名过长")
+    private String department;
+
     @Size(max = 255, message = "头像 URL 过长")
     private String avatarUrl;
 

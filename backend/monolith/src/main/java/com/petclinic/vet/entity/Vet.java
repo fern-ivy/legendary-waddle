@@ -43,6 +43,9 @@ public class Vet {
     /** 执业资格证号 */
     private String licenseNo;
 
+    /** 所属科室 */
+    private String department;
+
     /** 头像 URL */
     private String avatarUrl;
 

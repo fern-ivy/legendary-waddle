@@ -9,6 +9,8 @@ import com.petclinic.common.tenant.TenantContext;
 import com.petclinic.common.tenant.TenantUser;
 import com.petclinic.pet.dto.PetOwnerVO;
 import com.petclinic.pet.service.PetService;
+import com.petclinic.pharmacy.dto.StockChangeRequest;
+import com.petclinic.pharmacy.service.PharmacyService;
 import com.petclinic.record.crypto.AesGcmCipher;
 import com.petclinic.record.dto.MedicalRecordCreateRequest;
 import com.petclinic.record.dto.MedicalRecordQueryRequest;
@@ -56,6 +58,7 @@ public class MedicalRecordServiceImpl implements MedicalRecordService {
     private final AuditLogMapper auditLogMapper;
     private final AesGcmCipher aesGcmCipher;
     private final PetService petService;
+    private final PharmacyService pharmacyService;
 
     @Value("${petclinic.crypto.key-version:1}")
     private Integer keyVersion;
@@ -75,8 +78,8 @@ public class MedicalRecordServiceImpl implements MedicalRecordService {
 
         medicalRecordMapper.insert(record);
 
-        // 处方明细
-        replacePrescriptions(record.getId(), request.getPrescriptionItems());
+        // 处方明细（create 时对关联药品扣库存）
+        replacePrescriptions(record.getId(), request.getPrescriptionItems(), true);
 
         // 审计
         audit("CREATE_RECORD", "record:" + record.getId(), null, digest(request.getDiagnosis()));
@@ -147,9 +150,9 @@ public class MedicalRecordServiceImpl implements MedicalRecordService {
 
         medicalRecordMapper.updateById(record);
 
-        // 处方明细联动：null 不修改，否则先删后插
+        // 处方明细联动：null 不修改，否则先删后插（update 不重复扣库存）
         if (request.getPrescriptionItems() != null) {
-            replacePrescriptions(id, request.getPrescriptionItems());
+            replacePrescriptions(id, request.getPrescriptionItems(), false);
         }
 
         audit("UPDATE_RECORD", "record:" + id, beforeDigest, digest(decrypt(record.getDiagnosis())));
@@ -178,7 +181,7 @@ public class MedicalRecordServiceImpl implements MedicalRecordService {
         if (user == null || user.getRoles() == null || user.getRoles().isEmpty()) {
             return true; // 无角色信息时按最严格处理
         }
-        return !user.getRoles().contains("VET") && !user.getRoles().contains("ADMIN");
+        return !user.getRoles().contains("VET") && !user.getRoles().contains("ADMIN") && !user.getRoles().contains("HOSPITAL");
     }
 
     /**
@@ -217,29 +220,44 @@ public class MedicalRecordServiceImpl implements MedicalRecordService {
                 .collect(Collectors.toList());
     }
 
-    /** 先删后插处方明细 */
-    private void replacePrescriptions(Long recordId, List<PrescriptionItemRequest> items) {
+    /** 先删后插处方明细；deductStock 为 true 时，对关联了药品 ID 的条目在同一事务内扣减对应药品库存 */
+    private void replacePrescriptions(Long recordId, List<PrescriptionItemRequest> items, boolean deductStock) {
         prescriptionMapper.delete(new LambdaQueryWrapper<Prescription>()
                 .eq(Prescription::getRecordId, recordId));
         if (CollectionUtils.isEmpty(items)) {
             return;
         }
+        Long operatorId = TenantContext.userId();
         for (PrescriptionItemRequest item : items) {
             Prescription p = new Prescription();
             p.setRecordId(recordId);
+            p.setDrugId(item.getDrugId());
             p.setDrugName(item.getDrugName());
             p.setDosage(item.getDosage());
             p.setUsage(item.getUsage());
+            p.setQuantity(item.getQuantity());
             prescriptionMapper.insert(p);
+
+            // 关联了药品 ID 且数量为正数时，扣减库存（乐观锁 CAS，不足则整体回滚）
+            if (deductStock && item.getDrugId() != null && item.getQuantity() != null && item.getQuantity() > 0) {
+                StockChangeRequest out = new StockChangeRequest();
+                out.setDrugId(item.getDrugId());
+                out.setType("OUT");
+                out.setQuantity(item.getQuantity());
+                out.setReason("医生开方出库（病历 #" + recordId + "）");
+                pharmacyService.changeStock(out, operatorId);
+            }
         }
     }
 
     private PrescriptionVO toPrescriptionVO(Prescription p) {
         PrescriptionVO vo = new PrescriptionVO();
         vo.setId(p.getId());
+        vo.setDrugId(p.getDrugId());
         vo.setDrugName(p.getDrugName());
         vo.setDosage(p.getDosage());
         vo.setUsage(p.getUsage());
+        vo.setQuantity(p.getQuantity());
         return vo;
     }
 

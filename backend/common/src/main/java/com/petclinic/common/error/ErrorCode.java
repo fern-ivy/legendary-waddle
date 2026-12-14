@@ -34,6 +34,10 @@ public enum ErrorCode {
     ALREADY_CANCELLED(4006, "预约单已取消，请勿重复操作"),
     CANCEL_NOT_ALLOWED(4007, "当前状态不可取消"),
 
+    // 业务：药房库存
+    STOCK_NOT_ENOUGH(4101, "库存不足，无法出库"),
+    DRUG_NOT_FOUND(4102, "药品不存在"),
+
     // 系统
     SYSTEM_ERROR(5000, "系统繁忙，请稍后再试"),
     RATE_LIMITED(5001, "请求过于频繁，请稍后再试");

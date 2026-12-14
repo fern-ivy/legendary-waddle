@@ -22,6 +22,9 @@ public class Prescription {
     /** 病历 ID */
     private Long recordId;
 
+    /** 关联药品 ID（可为空，历史数据或未选药时无） */
+    private Long drugId;
+
     /** 药品名 */
     private String drugName;
 
@@ -31,4 +34,7 @@ public class Prescription {
     /** 用法 */
     @TableField("`usage`")
     private String usage;
+
+    /** 出库数量 */
+    private Integer quantity;
 }

@@ -6,10 +6,13 @@ echo   宠物医疗系统（单体版）一键启动
 echo ============================================
 echo.
 
-set "BASE=C:\Users\mmm\Desktop\宠物\legendary-waddle"
+set "BASE=X:\桌面\宠物\legendary-waddle"
 set "BACKEND=%BASE%\backend"
 set "JAR=%BACKEND%\monolith\target\petclinic-monolith.jar"
 set "JAVA=java"
+set "MYSQL_ADDR=localhost:3306"
+set "MYSQL_USER=root"
+set "MYSQL_PASSWORD=20060608xly"
 if exist "Y:\bin\java.exe" set "JAVA=Y:\bin\java.exe"
 
 if not exist "%JAR%" (

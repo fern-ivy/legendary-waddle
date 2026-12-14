@@ -1,17 +1,18 @@
 <template>
   <div class="layout">
     <aside class="sidebar">
-      <h2>医生工作台</h2>
-      <div class="vet-info" v-if="authStore.vetName">
-        👨‍⚕️ {{ authStore.vetName }}
+      <h2>医院管理端</h2>
+      <div class="vet-info" v-if="hospitalName">
+        🏥 {{ hospitalName }}
       </div>
       <nav>
         <router-link to="/home">🏠 首页概览</router-link>
-        <router-link to="/patients">📋 待接诊患者</router-link>
-        <router-link to="/workbench">🩺 接诊台</router-link>
+        <router-link to="/patients">🩺 待接诊</router-link>
+        <router-link to="/doctors">👨‍⚕️ 医生管理</router-link>
         <router-link to="/records">📁 电子病历</router-link>
+        <router-link to="/drugs">💊 药品登记</router-link>
+        <router-link to="/stock">📦 库存管理</router-link>
       </nav>
-      <div class="logout" @click="handleLogout">退出登录</div>
     </aside>
     <main class="content">
       <router-view></router-view>
@@ -20,16 +21,13 @@
 </template>
 
 <script setup lang="ts">
-import { useRouter } from 'vue-router'
-import { useAuthStore } from './stores/auth'
+import { ref, onMounted } from 'vue'
 
-const authStore = useAuthStore()
-const router = useRouter()
-
-const handleLogout = () => {
-  authStore.logout()
-  router.push('/login')
-}
+// 单医院模式：医院名从 localStorage 读取（由自动登录写入）
+const hospitalName = ref<string>('')
+onMounted(() => {
+  hospitalName.value = localStorage.getItem('hospital_name') || ''
+})
 </script>
 
 <style>
@@ -43,7 +41,5 @@ body, html, #app { height: 100%; }
 .sidebar a { color: #bfcbd9; text-decoration: none; padding: 12px 15px; border-radius: 6px; transition: all 0.3s; }
 .sidebar a:hover { background: #263445; }
 .sidebar a.router-link-active { background: #409eff; color: white; font-weight: bold; }
-.logout { margin-top: 20px; padding: 12px 15px; color: #f56c6c; cursor: pointer; border-radius: 6px; text-align: center; }
-.logout:hover { background: #263445; }
 .content { flex: 1; overflow-y: auto; background: #f0f2f5; padding: 20px; }
 </style>

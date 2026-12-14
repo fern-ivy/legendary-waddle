@@ -2,13 +2,13 @@
   <div class="login-container">
     <div class="login-box">
       <div class="login-header">
-        <h2>医生工作台</h2>
-        <p>宠物医疗系统 · 医生端登录</p>
+        <h2>医院管理端</h2>
+        <p>宠物医疗系统 · 医院账号登录</p>
       </div>
 
       <el-form :model="loginForm" :rules="rules" ref="formRef" label-position="top" size="large">
-        <el-form-item label="账号" prop="account">
-          <el-input v-model="loginForm.account" placeholder="请输入医生账号" clearable />
+        <el-form-item label="医院账号" prop="account">
+          <el-input v-model="loginForm.account" placeholder="请输入医院账号" clearable />
         </el-form-item>
         <el-form-item label="密码" prop="password">
           <el-input v-model="loginForm.password" type="password" placeholder="请输入密码" show-password
@@ -19,7 +19,7 @@
         </el-button>
       </el-form>
 
-      <div class="login-tip">提示：请使用角色为「VET」的账号登录</div>
+      <div class="login-tip">提示：请使用角色为「医院」的账号登录</div>
     </div>
   </div>
 </template>
@@ -29,7 +29,6 @@ import { reactive, ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
-import { http } from '@petclinic/shared'
 import { useAuthStore } from '../stores/auth'
 
 const router = useRouter()
@@ -48,38 +47,14 @@ const rules = reactive<FormRules>({
   password: [{ required: true, message: '请输入密码', trigger: 'blur' }]
 })
 
-// 从主人端跳转过来时，URL 里会带 token + uid（跨端口跳转，localStorage 不共享）
+// 从主人端跳转过来时，URL 里会带 token（跨端口跳转，localStorage 不共享）
 onMounted(async () => {
   const token = route.query.token as string
   const account = route.query.account as string
-  const uid = route.query.uid as string
   if (token) {
     authStore.setLoginInfo(token, 't001', account || '')
-
-    // 用 userId 反查医生档案，写入 vetId（Patients/Records 页面依赖它）
-    if (uid) {
-      try {
-        // 显式带 Authorization 头，避免依赖拦截器读取 localStorage 的时序问题
-        const vetRes: any = await http.get('/vet/vets', {
-          params: { userId: uid, pageNum: 1, pageSize: 10 },
-          headers: { Authorization: `Bearer ${token}` }
-        })
-        const list = vetRes?.data?.records || vetRes?.records || []
-        if (list.length > 0) {
-          authStore.setVetInfo(list[0].id, list[0].realName || '')
-        } else {
-          ElMessage.warning('未找到对应的医生档案，请联系管理员')
-        }
-      } catch (e) {
-        console.warn('反查医生档案失败', e)
-        ElMessage.error('定位医生档案失败，请重试')
-      }
-    } else {
-      ElMessage.warning('缺少用户标识，可能无法定位医生档案')
-    }
-
-    ElMessage.success('已从主人端登录进入医生工作台')
-    router.replace('/patients')
+    ElMessage.success('已登录进入医院管理端')
+    router.replace('/doctors')
   }
 })
 
@@ -108,32 +83,18 @@ const handleLogin = async () => {
       }
 
       const user = data.data.user
-      if (user.role !== 'VET') {
-        ElMessage.error('该账号不是医生角色，无法登录医生工作台')
+      if (user.role !== 'HOSPITAL') {
+        ElMessage.error('该账号不是医院角色，无法登录医院管理端')
         loading.value = false
         return
       }
 
       authStore.setLoginInfo(data.data.token, 't001', loginForm.account)
-
-      // 通过 userId 反查医生档案，拿到 vetId 和姓名（显式带 token，避免时序问题）
-      try {
-        const vetRes: any = await http.get('/vet/vets', {
-          params: { userId: user.id, pageNum: 1, pageSize: 10 },
-          headers: { Authorization: `Bearer ${data.data.token}` }
-        })
-        const list = vetRes?.data?.records || vetRes?.records || []
-        if (list.length > 0) {
-          authStore.setVetInfo(list[0].id, list[0].realName || '')
-        } else {
-          ElMessage.warning('未找到对应的医生档案，请联系管理员')
-        }
-      } catch (e) {
-        console.warn('查询医生档案失败', e)
-      }
+      // 医院账号登录，记录医院名称用于侧边栏展示
+      authStore.setHospitalInfo(user.realName || loginForm.account)
 
       ElMessage.success('登录成功')
-      router.push('/patients')
+      router.push('/doctors')
     } catch (err) {
       loading.value = false
       ElMessage.error('后端服务未启动或网络错误')

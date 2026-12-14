@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.petclinic.common.error.BizException;
 import com.petclinic.common.error.ErrorCode;
 import com.petclinic.common.tenant.TenantContext;
+import com.petclinic.common.tenant.TenantUser;
 import com.petclinic.pet.dto.PetCreateRequest;
 import com.petclinic.pet.dto.PetOwnerVO;
 import com.petclinic.pet.dto.PetQueryRequest;
@@ -56,7 +57,7 @@ public class PetServiceImpl implements PetService {
         Long ownerId = requireLoginUserId();
 
         LambdaQueryWrapper<Pet> wrapper = new LambdaQueryWrapper<Pet>()
-                .eq(Pet::getOwnerId, ownerId)
+                .eq(!isStaff(), Pet::getOwnerId, ownerId)
                 .eq(StringUtils.hasText(request.getSpecies()), Pet::getSpecies, request.getSpecies())
                 .like(StringUtils.hasText(request.getKeyword()), Pet::getName, request.getKeyword())
                 .orderByDesc(Pet::getId);
@@ -69,7 +70,15 @@ public class PetServiceImpl implements PetService {
 
     @Override
     public PetVO getById(Long id) {
-        return PetVO.from(requireOwnedPet(id));
+        Pet pet = petMapper.selectById(id);
+        if (pet == null) {
+            throw new BizException(ErrorCode.NOT_FOUND, "宠物不存在");
+        }
+        // 工作人员（医生/管理员/医院）可跨主人查看宠物；主人仅可查看自己名下宠物
+        if (!isStaff() && !pet.getOwnerId().equals(requireLoginUserId())) {
+            throw new BizException(ErrorCode.NOT_FOUND, "宠物不存在");
+        }
+        return PetVO.from(pet);
     }
 
     @Override
@@ -125,6 +134,17 @@ public class PetServiceImpl implements PetService {
             throw new BizException(ErrorCode.UNAUTHORIZED, "未登录");
         }
         return userId;
+    }
+
+    /** 当前请求是否为「工作人员」（医生/管理员/医院），可跨主人查看宠物 */
+    private boolean isStaff() {
+        TenantUser user = TenantContext.get();
+        if (user == null || user.getRoles() == null || user.getRoles().isEmpty()) {
+            return false;
+        }
+        return user.getRoles().contains("VET")
+                || user.getRoles().contains("ADMIN")
+                || user.getRoles().contains("HOSPITAL");
     }
 
     /** 查询宠物并校验归属（仅本人可操作），不存在或非本人一律返回「宠物不存在」避免越权探测 */

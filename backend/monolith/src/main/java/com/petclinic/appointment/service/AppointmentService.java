@@ -185,14 +185,10 @@ public class AppointmentService {
      * join /pet/pets/{id}（与 owner-h5 一致）。</p>
      */
     public IPage<AppointmentVO> pageVetPending(Long vetId, long pageNum, long pageSize) {
-        if (vetId == null) {
-            throw new BizException(ErrorCode.PARAM_INVALID, "医生 ID 不能为空");
-        }
-
         Page<Appointment> page = appointmentMapper.selectPage(
                 new Page<>(pageNum, pageSize),
                 new LambdaQueryWrapper<Appointment>()
-                        .eq(Appointment::getVetId, vetId)
+                        .eq(vetId != null, Appointment::getVetId, vetId)
                         .eq(Appointment::getStatus, Appointment.STATUS_PAID)
                         .orderByAsc(Appointment::getCreatedAt));
 
