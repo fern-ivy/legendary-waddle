@@ -66,6 +66,8 @@ public class PetServiceImpl implements PetService {
 
         LambdaQueryWrapper<Pet> wrapper = new LambdaQueryWrapper<Pet>()
                 .eq(!isStaff(), Pet::getOwnerId, ownerId)
+                // 工作人员可按主人 ID 精确筛选（主人角色上面已强制只看自己，不受此参数影响）
+                .eq(isStaff() && request.getOwnerId() != null, Pet::getOwnerId, request.getOwnerId())
                 .eq(StringUtils.hasText(request.getSpecies()), Pet::getSpecies, request.getSpecies())
                 .orderByDesc(Pet::getId);
 

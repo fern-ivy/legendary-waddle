@@ -10,6 +10,11 @@
         style="width: 220px" @change="onFilterChange">
         <el-option v-for="v in vets" :key="v.id" :label="v.realName" :value="v.id" />
       </el-select>
+      <el-select v-model="filterFollowUp" placeholder="随访计划（全部）" clearable style="width: 180px"
+        @change="onFilterChange">
+        <el-option :value="true" label="有随访计划的病历" />
+        <el-option :value="false" label="无随访计划的病历" />
+      </el-select>
     </div>
 
     <el-table :data="recordList" style="width: 100%" stripe border v-loading="loading">
@@ -70,6 +75,7 @@
 
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { http } from '@petclinic/shared'
 
@@ -81,6 +87,8 @@ const recordList = ref<any[]>([])
 const total = ref(0)
 const query = reactive({ pageNum: 1, pageSize: 10 })
 const filterVetId = ref<number | null>(null)
+const filterFollowUp = ref<boolean | null>(null)
+const route = useRoute()
 const vets = ref<any[]>([])
 
 const formatTime = (t: string) => {
@@ -94,6 +102,9 @@ const fetchRecords = async () => {
     // 医院视角：查看全部病例，可按医生筛选，每页 10 条
     const params: any = { pageNum: query.pageNum, pageSize: query.pageSize }
     if (filterVetId.value != null) params.vetId = filterVetId.value
+    if (filterFollowUp.value !== null && filterFollowUp.value !== undefined) {
+      params.hasFollowUp = filterFollowUp.value
+    }
 
     const res: any = await http.get('/record/records', { params })
     const records = res?.data?.records || res?.records || []
@@ -203,6 +214,10 @@ const exportCurrent = () => {
 }
 
 onMounted(() => {
+  // 从总览「随访计划」卡片跳来时，自动带上随访筛选
+  if (route.query.followUpOnly) {
+    filterFollowUp.value = true
+  }
   fetchVets()
   fetchRecords()
 })

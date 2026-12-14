@@ -19,4 +19,7 @@ public class MedicalRecordQueryRequest {
 
     /** 医生 ID 过滤 */
     private Long vetId;
+
+    /** true 时只返回关联了随访计划的病历 */
+    private Boolean hasFollowUp;
 }

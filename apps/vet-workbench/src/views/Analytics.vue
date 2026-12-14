@@ -16,9 +16,11 @@
 
     <!-- 数据指标卡片 -->
     <div class="stats-row" v-loading="loading">
-      <div class="stat-card" v-for="c in cards" :key="c.key">
+      <div class="stat-card" v-for="c in cards" :key="c.key" :class="{ clickable: c.path }"
+        @click="c.path && router.push(c.path)">
         <p>{{ c.label }}</p>
         <h2 :class="{ flash: flashSet.has(c.key) }">{{ stats[c.key] }} <span>{{ c.unit }}</span></h2>
+        <span class="go-hint" v-if="c.path">查看 →</span>
       </div>
     </div>
 
@@ -38,9 +40,12 @@
 
 <script setup lang="ts">
 import { onMounted, onBeforeUnmount, ref, nextTick } from 'vue'
+import { useRouter } from 'vue-router'
 import * as echarts from 'echarts'
 import { ElMessage } from 'element-plus'
 import { http } from '@petclinic/shared'
+
+const router = useRouter()
 
 const pieChartRef = ref<HTMLElement | null>(null)
 const lineChartRef = ref<HTMLElement | null>(null)
@@ -60,12 +65,12 @@ const stats = ref({
 })
 
 const cards = [
-  { key: 'petCount', label: '累计宠物', unit: '只' },
-  { key: 'vetCount', label: '在册医生', unit: '位' },
-  { key: 'userCount', label: '注册用户', unit: '人' },
-  { key: 'appointmentCount', label: '预约总量', unit: '次' },
-  { key: 'recordCount', label: '电子病历', unit: '份' },
-  { key: 'followUpCount', label: '随访计划', unit: '条' }
+  { key: 'petCount', label: '累计宠物', unit: '只', path: '/pets' },
+  { key: 'vetCount', label: '在册医生', unit: '位', path: '/doctors' },
+  { key: 'userCount', label: '注册用户', unit: '人', path: '/users' },
+  { key: 'appointmentCount', label: '预约总量', unit: '次', path: '' },
+  { key: 'recordCount', label: '电子病历', unit: '份', path: '/records' },
+  { key: 'followUpCount', label: '随访计划', unit: '条', path: '/records?followUpOnly=1' }
 ] as const
 
 // ---- 实时刷新 ----
@@ -208,7 +213,11 @@ onBeforeUnmount(() => {
   100% { color: #303133; transform: scale(1); }
 }
 .stats-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; margin-bottom: 20px; }
-.stat-card { background: #fff; border: 1px solid #e4e7ed; padding: 20px; border-radius: 8px; }
+.stat-card { background: #fff; border: 1px solid #e4e7ed; padding: 20px; border-radius: 8px; position: relative; }
+.stat-card.clickable { cursor: pointer; transition: box-shadow .2s, transform .2s; }
+.stat-card.clickable:hover { box-shadow: 0 4px 14px rgba(64,158,255,.25); transform: translateY(-3px); border-color: #409eff; }
+.go-hint { position: absolute; right: 14px; top: 18px; font-size: 12px; color: #c0c4cc; opacity: 0; transition: opacity .2s; }
+.stat-card.clickable:hover .go-hint { opacity: 1; color: #409eff; }
 .stat-card p { color: #909399; font-size: 14px; margin-bottom: 10px; }
 .stat-card h2 { color: #303133; font-size: 28px; margin: 0; }
 .stat-card h2 span { font-size: 14px; color: #909399; font-weight: normal; }

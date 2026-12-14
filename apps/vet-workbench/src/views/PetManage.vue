@@ -6,6 +6,9 @@
     </div>
 
     <div class="toolbar">
+      <el-tag v-if="query.ownerId" closable type="primary" effect="light" size="large" @close="clearOwnerFilter">
+        主人：{{ ownerName || `#${query.ownerId}` }}
+      </el-tag>
       <el-input v-model="query.keyword" placeholder="按宠物名或主人名/账号搜索" clearable style="width: 240px"
         @keyup.enter="onSearch" @clear="onSearch" />
       <el-select v-model="query.vetId" placeholder="按治疗医生筛选（全部）" clearable filterable
@@ -88,14 +91,22 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { http } from '@petclinic/shared'
+
+const route = useRoute()
 
 const list = ref<any[]>([])
 const total = ref(0)
 const loading = ref(false)
 const vets = ref<any[]>([])
 
-const query = ref({ pageNum: 1, pageSize: 10, keyword: '', vetId: null as number | null })
+const query = ref({
+  pageNum: 1, pageSize: 10, keyword: '',
+  vetId: null as number | null,
+  ownerId: null as number | null
+})
+const ownerName = ref('')
 
 // 病历抽屉
 const drawerVisible = ref(false)
@@ -115,6 +126,7 @@ const fetchList = async () => {
         pageSize: query.value.pageSize,
         keyword: query.value.keyword || undefined,
         vetId: query.value.vetId ?? undefined,
+        ownerId: query.value.ownerId ?? undefined,
       }
     })
     list.value = res?.data?.records || res?.records || []
@@ -146,6 +158,15 @@ const onSearch = () => {
 const onReset = () => {
   query.value.keyword = ''
   query.value.vetId = null
+  query.value.ownerId = null
+  ownerName.value = ''
+  onSearch()
+}
+
+/** 清除主人筛选（关闭筛选标签） */
+const clearOwnerFilter = () => {
+  query.value.ownerId = null
+  ownerName.value = ''
   onSearch()
 }
 
@@ -160,6 +181,21 @@ const openRecords = (pet: any) => {
   drawerVisible.value = true
   fetchRecords()
 }
+
+/** 从用户管理带 ownerId 跳来时，按主人筛选其名下宠物（不自动打开病历） */
+const applyQueryOwner = () => {
+  const ownerId = route.query.ownerId
+  if (!ownerId) return
+  query.value.ownerId = Number(ownerId)
+  ownerName.value = String(route.query.ownerName || '')
+  query.value.pageNum = 1
+}
+
+onMounted(() => {
+  applyQueryOwner()
+  fetchList()
+  fetchVets()
+})
 
 const fetchRecords = async () => {
   if (!currentPet.value) return
@@ -203,10 +239,6 @@ const ageText = (birth?: string) => {
   return m > 0 ? `${y}岁${m}个月` : `${y}岁`
 }
 
-onMounted(() => {
-  fetchList()
-  fetchVets()
-})
 </script>
 
 <style scoped>

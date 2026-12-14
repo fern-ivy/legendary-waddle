@@ -14,6 +14,7 @@ const router = createRouter({
         { path: '/stock', component: () => import('../views/Stock.vue') },
         { path: '/patients', component: () => import('../views/Patients.vue') },
         { path: '/pets', component: () => import('../views/PetManage.vue') },
+        { path: '/users', component: () => import('../views/UserManage.vue') },
         { path: '/workbench', component: () => import('../views/workbench.vue') },
     ],
 })

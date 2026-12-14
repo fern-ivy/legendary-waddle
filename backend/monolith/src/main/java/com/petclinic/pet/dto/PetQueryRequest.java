@@ -22,4 +22,7 @@ public class PetQueryRequest {
 
     /** 按医生筛选：只返回该医生治疗过（有病历）的宠物 */
     private Long vetId;
+
+    /** 按主人筛选：工作人员可按主人 ID 精确过滤其名下宠物（主人角色强制只看自己，忽略此参数） */
+    private Long ownerId;
 }

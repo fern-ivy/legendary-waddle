@@ -19,6 +19,8 @@ import com.petclinic.record.dto.MedicalRecordQueryRequest;
 import com.petclinic.record.dto.MedicalRecordUpdateRequest;
 import com.petclinic.record.dto.MedicalRecordVO;
 import com.petclinic.record.dto.PrescriptionItemRequest;
+import com.petclinic.record.entity.FollowUpPlan;
+import com.petclinic.record.mapper.FollowUpPlanMapper;
 import com.petclinic.record.dto.PrescriptionVO;
 import com.petclinic.record.entity.AuditLog;
 import com.petclinic.record.entity.MedicalRecord;
@@ -62,6 +64,7 @@ public class MedicalRecordServiceImpl implements MedicalRecordService {
     private final PetService petService;
     private final PharmacyService pharmacyService;
     private final DrugMapper drugMapper;
+    private final FollowUpPlanMapper followUpPlanMapper;
 
     @Value("${petclinic.crypto.key-version:1}")
     private Integer keyVersion;
@@ -103,8 +106,22 @@ public class MedicalRecordServiceImpl implements MedicalRecordService {
 
         LambdaQueryWrapper<MedicalRecord> wrapper = new LambdaQueryWrapper<MedicalRecord>()
                 .eq(request.getPetId() != null, MedicalRecord::getPetId, request.getPetId())
-                .eq(request.getVetId() != null, MedicalRecord::getVetId, request.getVetId())
-                .orderByDesc(MedicalRecord::getId);
+                .eq(request.getVetId() != null, MedicalRecord::getVetId, request.getVetId());
+
+        // 只看带随访计划的病历：取随访表中的 record_id 集合过滤
+        if (Boolean.TRUE.equals(request.getHasFollowUp())) {
+            List<Long> fuRecordIds = followUpPlanMapper.selectList(
+                    new LambdaQueryWrapper<FollowUpPlan>()
+                            .select(FollowUpPlan::getRecordId)
+                            .isNotNull(FollowUpPlan::getRecordId))
+                    .stream().map(FollowUpPlan::getRecordId).distinct().toList();
+            if (fuRecordIds.isEmpty()) {
+                return new Page<>(request.getPageNum(), request.getPageSize());
+            }
+            wrapper.in(MedicalRecord::getId, fuRecordIds);
+        }
+
+        wrapper.orderByDesc(MedicalRecord::getId);
 
         IPage<MedicalRecord> page = medicalRecordMapper.selectPage(
                 new Page<>(request.getPageNum(), request.getPageSize()), wrapper);
