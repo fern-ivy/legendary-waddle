@@ -9,6 +9,7 @@ import com.petclinic.common.error.BizException;
 import com.petclinic.common.error.ErrorCode;
 import com.petclinic.common.tenant.TenantContext;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
@@ -80,6 +81,8 @@ public class AppointmentService {
         appointment.setOwnerId(ownerId);
         appointment.setVetId(vetId);
         appointment.setScheduleId(scheduleId);
+        // 防重键：有效单占用（等于号源ID），取消/完成后置 NULL，配合唯一索引 uk_pet_active
+        appointment.setActiveKey(scheduleId);
         appointment.setTenantId(tenantId);
         appointment.setStatus(Appointment.STATUS_PENDING_PAY);
         appointment.setCreatedAt(LocalDateTime.now());
@@ -127,11 +130,11 @@ public class AppointmentService {
             throw new BizException(ErrorCode.CANCEL_NOT_ALLOWED);
         }
 
-        // 置为取消
-        Appointment update = new Appointment();
-        update.setId(appointmentId);
-        update.setStatus(Appointment.STATUS_CANCELLED);
-        appointmentMapper.updateById(update);
+        // 置为取消，并释放防重键（active_key 置 NULL，允许同宠物同号源重新预约）
+        appointmentMapper.update(null, new LambdaUpdateWrapper<Appointment>()
+                .eq(Appointment::getId, appointmentId)
+                .set(Appointment::getStatus, Appointment.STATUS_CANCELLED)
+                .set(Appointment::getActiveKey, null));
 
         // 释放号源：DB + Redis（releaseStock/release 均幂等，防止与延迟消费者重复释放）
         scheduleMapper.releaseStock(appointment.getScheduleId());
@@ -183,14 +186,29 @@ public class AppointmentService {
      *
      * <p>医生端展示需宠物名/品种等，因无跨服务调用，前端拿到 petId 后自行
      * join /pet/pets/{id}（与 owner-h5 一致）。</p>
+     *
+     * <p>date 非空时按号源就诊日期过滤；该日期无号源时返回空页。</p>
      */
-    public IPage<AppointmentVO> pageVetPending(Long vetId, long pageNum, long pageSize) {
-        Page<Appointment> page = appointmentMapper.selectPage(
-                new Page<>(pageNum, pageSize),
-                new LambdaQueryWrapper<Appointment>()
-                        .eq(vetId != null, Appointment::getVetId, vetId)
-                        .eq(Appointment::getStatus, Appointment.STATUS_PAID)
-                        .orderByAsc(Appointment::getCreatedAt));
+    public IPage<AppointmentVO> pageVetPending(Long vetId, java.time.LocalDate date, long pageNum, long pageSize) {
+        LambdaQueryWrapper<Appointment> wrapper = new LambdaQueryWrapper<Appointment>()
+                .eq(vetId != null, Appointment::getVetId, vetId)
+                .eq(Appointment::getStatus, Appointment.STATUS_PAID)
+                .orderByAsc(Appointment::getCreatedAt);
+
+        if (date != null) {
+            List<Long> scheduleIds = scheduleMapper.selectList(
+                            new LambdaQueryWrapper<Schedule>()
+                                    .apply("DATE(start_time) = {0}", date))
+                    .stream().map(Schedule::getId).toList();
+            if (scheduleIds.isEmpty()) {
+                Page<AppointmentVO> empty = new Page<>(pageNum, pageSize, 0);
+                empty.setRecords(List.of());
+                return empty;
+            }
+            wrapper.in(Appointment::getScheduleId, scheduleIds);
+        }
+
+        Page<Appointment> page = appointmentMapper.selectPage(new Page<>(pageNum, pageSize), wrapper);
 
         List<AppointmentVO> records = page.getRecords().stream()
                 .map(a -> {
@@ -232,10 +250,11 @@ public class AppointmentService {
             throw new BizException(ErrorCode.CANCEL_NOT_ALLOWED);
         }
 
-        Appointment update = new Appointment();
-        update.setId(appointmentId);
-        update.setStatus(Appointment.STATUS_DONE);
-        appointmentMapper.updateById(update);
+        // 置为已完成，并释放防重键
+        appointmentMapper.update(null, new LambdaUpdateWrapper<Appointment>()
+                .eq(Appointment::getId, appointmentId)
+                .set(Appointment::getStatus, Appointment.STATUS_DONE)
+                .set(Appointment::getActiveKey, null));
 
         log.info("医生完成接诊 appointmentId={} vetId={}", appointmentId, vetId);
         appointment.setStatus(Appointment.STATUS_DONE);

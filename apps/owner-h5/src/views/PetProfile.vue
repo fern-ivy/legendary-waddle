@@ -23,7 +23,7 @@
         </div>
         
         <div class="pet-info" @click="goDetail(pet.id)">
-          <div class="info-item"><span>性别：</span>{{ pet.gender }}</div>
+          <div class="info-item"><span>性别：</span>{{ pet.gender === 'M' ? '公' : pet.gender === 'F' ? '母' : pet.gender }}</div>
           <div class="info-item"><span>年龄：</span>{{ calculateAge(pet.birthDate) }}</div>
           <div class="info-item"><span>体重：</span>{{ pet.weight ? pet.weight + ' kg' : '未记录' }}</div>
           <div class="info-item"><span>主人：</span>{{ pet.ownerName }}</div>

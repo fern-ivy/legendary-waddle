@@ -210,8 +210,8 @@ const formRules = {
 
 const petGenderText = computed(() => {
   const g = pet.value.gender
-  if (g === 'MALE' || g === '公' || g === '雄') return '公'
-  if (g === 'FEMALE' || g === '母' || g === '雌') return '母'
+  if (g === 'M' || g === 'MALE' || g === '公' || g === '雄') return '公'
+  if (g === 'F' || g === 'FEMALE' || g === '母' || g === '雌') return '母'
   return g || '-'
 })
 
