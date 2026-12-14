@@ -6,6 +6,7 @@ const router = createRouter({
         // 访问根路径时，默认重定向到首页
         { path: '/', redirect: '/home' },
         { path: '/home', component: () => import('../views/Home.vue') },
+        { path: '/analytics', component: () => import('../views/Analytics.vue') },
         { path: '/records', component: () => import('../views/Records.vue') },
         { path: '/doctors', component: () => import('../views/Doctors.vue') },
         { path: '/drugs', component: () => import('../views/Drugs.vue') },
