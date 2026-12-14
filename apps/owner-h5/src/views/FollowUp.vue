@@ -40,6 +40,7 @@
         <div class="plan-content" v-if="p.content">{{ p.content }}</div>
 
         <div class="plan-actions" v-if="p.status === 'PENDING'">
+          <el-button size="small" type="primary" plain @click="goBooking(p)">去约号</el-button>
           <el-button size="small" type="primary" :loading="completingId === p.id" @click="completePlan(p)">标记完成</el-button>
         </div>
       </el-card>
@@ -49,9 +50,11 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { http } from '@petclinic/shared'
 
+const router = useRouter()
 const pets = ref<any[]>([])
 const vetMap = ref<Record<number, any>>({})
 const plans = ref<any[]>([])
@@ -71,6 +74,14 @@ const typeTag = (t: string) => {
 
 const petName = (petId: number) => pets.value.find((p) => p.id === petId)?.name || `宠物 #${petId}`
 const vetName = (vetId: number) => vetMap.value[vetId]?.realName || `医生 #${vetId}`
+
+/** 跳转预约页：带上复诊医生和宠物，进入后直接定位，无需再选 */
+const goBooking = (p: any) => {
+  router.push({
+    path: '/home/booking',
+    query: { vetId: String(p.vetId), petId: String(p.petId) },
+  })
+}
 
 const fetchPets = async () => {
   try {

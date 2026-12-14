@@ -301,6 +301,12 @@ const submitRecord = async () => {
       return
     }
 
+    // 随访开关打开但表单不完整时，显式拦截，避免静默丢失复诊计划
+    if (followUpEnabled.value && (!followUpForm.value.plannedDate || !followUpForm.value.title.trim())) {
+      ElMessage.error('已开启随访计划，但计划日期或标题未填写，请补全后再保存')
+      return
+    }
+
     // 组装处方明细：至少要有药品名（选药或手填）
     const items = recordForm.value.prescriptionItems
       .filter((it) => it.drugName.trim() !== '')

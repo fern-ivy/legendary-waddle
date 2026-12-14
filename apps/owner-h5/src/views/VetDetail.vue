@@ -94,7 +94,7 @@ const fmtTime = (t: string) => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
-const goBooking = () => router.push('/home/booking')
+const goBooking = () => router.push({ path: '/home/booking', query: { vetId: String(vetId) } })
 
 onMounted(fetchDetail)
 </script>

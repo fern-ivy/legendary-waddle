@@ -15,6 +15,8 @@ import com.petclinic.pet.dto.PetVO;
 import com.petclinic.pet.entity.Pet;
 import com.petclinic.pet.mapper.PetMapper;
 import com.petclinic.pet.service.PetService;
+import com.petclinic.user.entity.User;
+import com.petclinic.user.mapper.UserMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +33,7 @@ import org.springframework.util.StringUtils;
 public class PetServiceImpl implements PetService {
 
     private final PetMapper petMapper;
+    private final UserMapper userMapper;
 
     @Override
     @Transactional
@@ -65,7 +68,9 @@ public class PetServiceImpl implements PetService {
         IPage<Pet> page = petMapper.selectPage(
                 new Page<>(request.getPageNum(), request.getPageSize()), wrapper);
 
-        return page.convert(PetVO::from);
+        IPage<PetVO> voPage = page.convert(PetVO::from);
+        fillOwnerNames(voPage.getRecords());
+        return voPage;
     }
 
     @Override
@@ -78,7 +83,34 @@ public class PetServiceImpl implements PetService {
         if (!isStaff() && !pet.getOwnerId().equals(requireLoginUserId())) {
             throw new BizException(ErrorCode.NOT_FOUND, "宠物不存在");
         }
-        return PetVO.from(pet);
+        PetVO vo = PetVO.from(pet);
+        fillOwnerNames(java.util.Collections.singletonList(vo));
+        return vo;
+    }
+
+    /** 批量填充主人显示名（真实姓名，无则用户名），避免 N+1 查询 */
+    private void fillOwnerNames(java.util.List<PetVO> vos) {
+        if (vos == null || vos.isEmpty()) {
+            return;
+        }
+        java.util.Set<Long> ownerIds = new java.util.HashSet<>();
+        for (PetVO vo : vos) {
+            if (vo.getOwnerId() != null) {
+                ownerIds.add(vo.getOwnerId());
+            }
+        }
+        if (ownerIds.isEmpty()) {
+            return;
+        }
+        java.util.Map<Long, String> nameMap = userMapper.selectList(
+                        new LambdaQueryWrapper<User>().in(User::getId, ownerIds))
+                .stream()
+                .collect(java.util.stream.Collectors.toMap(User::getId,
+                        u -> StringUtils.hasText(u.getRealName()) ? u.getRealName() : u.getUsername(),
+                        (a, b) -> a));
+        for (PetVO vo : vos) {
+            vo.setOwnerName(nameMap.get(vo.getOwnerId()));
+        }
     }
 
     @Override

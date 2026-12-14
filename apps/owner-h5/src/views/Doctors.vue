@@ -34,7 +34,7 @@
 
         <div class="actions">
           <el-button type="primary" plain style="flex: 1" @click="goDetail(doc.id)">查看详情</el-button>
-          <el-button type="primary" style="flex: 1" @click="goBooking">预约</el-button>
+          <el-button type="primary" style="flex: 1" @click="goBooking(doc.id)">预约</el-button>
         </div>
       </el-card>
 
@@ -71,8 +71,8 @@ const fetchDoctors = async () => {
   }
 }
 
-const goBooking = () => {
-  router.push('/home/booking')
+const goBooking = (vetId?: number) => {
+  router.push(vetId ? { path: '/home/booking', query: { vetId: String(vetId) } } : '/home/booking')
 }
 
 const goDetail = (id: number) => {

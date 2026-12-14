@@ -21,10 +21,13 @@
           <el-tag type="success" effect="plain">已归档</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="150">
+      <el-table-column label="操作" width="200">
         <template #default="scope">
           <el-button type="primary" size="small" @click="viewRecord(scope.row)">
             查看详情
+          </el-button>
+          <el-button type="success" size="small" plain @click="exportRecord(scope.row)">
+            导出
           </el-button>
         </template>
       </el-table-column>
@@ -52,6 +55,10 @@
           🔒 审计提示：本次病历查看行为已被记录。
         </div>
       </div>
+    <template #footer>
+      <el-button type="success" plain @click="exportCurrent">导出病历</el-button>
+      <el-button @click="showDetail = false">关闭</el-button>
+    </template>
     </el-dialog>
   </div>
 </template>
@@ -130,6 +137,51 @@ const viewRecord = async (row: any) => {
   } finally {
     detailLoading.value = false
   }
+}
+
+/** 导出病历为 Word 可打开的 .doc 文件（导出前拉取完整解密详情，后端留审计） */
+const buildRecordHtml = (r: any) => {
+  const esc = (s: any) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  const items = r.prescriptionItems || []
+  return `<html><head><meta charset="utf-8"><title>电子病历</title></head><body
+    style="font-family:'Microsoft YaHei',sans-serif;max-width:700px;margin:30px auto;color:#303133;">
+    <h2 style="text-align:center;border-bottom:2px solid #2b7cff;padding-bottom:10px;">宠物医院 电子病历单</h2>
+    <p><b>宠物：</b>${esc(r.petName)}</p>
+    <p><b>就诊时间：</b>${esc(formatTime(r.createdAt))}</p>
+    <p><b>主诉：</b>${esc(r.chiefComplaint)}</p>
+    <p><b>诊断结果：</b>${esc(r.diagnosis)}</p>
+    <p><b>处方备注：</b>${esc(r.prescription || '无')}</p>
+    ${items.length ? `<p><b>处方明细：</b></p>
+    <table border="1" cellspacing="0" style="border-collapse:collapse;width:100%;font-size:13px;">
+      <tr style="background:#eef5ff;"><th style="padding:6px;">药品</th><th style="padding:6px;">剂量</th><th style="padding:6px;">用法</th></tr>
+      ${items.map((it: any) => `<tr><td style="padding:6px;">${esc(it.drugName)}</td><td style="padding:6px;">${esc(it.dosage || '-')}</td><td style="padding:6px;">${esc(it.usage || '-')}</td></tr>`).join('')}
+    </table>` : ''}
+    <p style="margin-top:40px;color:#909399;font-size:12px;">本病历由系统导出，导出行为已被审计记录。</p>
+  </body></html>`
+}
+
+const downloadRecord = (r: any) => {
+  const blob = new Blob(['\ufeff' + buildRecordHtml(r)], { type: 'application/msword;charset=utf-8' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = `病历单-${r.petName || '宠物'}-${formatTime(r.createdAt).slice(0, 10)}.doc`
+  a.click()
+  URL.revokeObjectURL(a.href)
+}
+
+const exportRecord = async (row: any) => {
+  try {
+    const res: any = await http.get(`/record/records/${row.id}`)
+    const d = res?.data || {}
+    downloadRecord({ ...row, ...d, createdAt: d.createdAt || row.createdAt })
+  } catch (e) {
+    ElMessage.error('导出失败，病历详情加载失败')
+  }
+}
+
+const exportCurrent = () => {
+  if (!currentRecord.value?.id) return
+  downloadRecord(currentRecord.value)
 }
 
 onMounted(() => {

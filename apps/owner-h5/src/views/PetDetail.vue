@@ -295,7 +295,7 @@ const fmtTime = (t: string) => {
 }
 
 const goBooking = () => router.push('/home/booking')
-const goRecords = () => router.push('/home/records')
+const goRecords = () => router.push({ path: '/home/records', query: { petId: String(petId) } })
 
 onMounted(fetchDetail)
 </script>

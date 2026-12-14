@@ -7,12 +7,12 @@
 
     <div class="toolbar">
       <el-input v-model="query.keyword" placeholder="按药品名/厂家搜索" clearable style="width: 220px"
-        @keyup.enter="fetchList" @clear="fetchList" />
-      <el-select v-model="query.department" placeholder="按科室筛选" clearable style="width: 150px" @change="fetchList">
+        @keyup.enter="onSearch" @clear="onSearch" />
+      <el-select v-model="query.department" placeholder="按科室筛选" clearable style="width: 150px" @change="onSearch">
         <el-option v-for="d in departmentOptions" :key="d" :label="d" :value="d" />
       </el-select>
-      <el-checkbox v-model="query.lowStockOnly" @change="fetchList">只看低库存</el-checkbox>
-      <el-button @click="fetchList">查询</el-button>
+      <el-checkbox v-model="query.lowStockOnly" @change="onSearch">只看低库存</el-checkbox>
+      <el-button @click="onSearch">查询</el-button>
     </div>
 
     <!-- 按科室分组展示 -->
@@ -25,7 +25,7 @@
           </span>
         </template>
 
-        <el-table :data="group.list" style="width: 100%" stripe border>
+        <el-table :data="pagedList(group)" style="width: 100%" stripe border>
           <el-table-column prop="drugName" label="药品名" width="180" />
           <el-table-column prop="spec" label="规格" width="130" />
           <el-table-column prop="manufacturer" label="厂家" width="160" />
@@ -49,6 +49,13 @@
             </template>
           </el-table-column>
         </el-table>
+
+        <!-- 每个科室组独立翻页，每组最多 8 条 -->
+        <div class="group-pager" v-if="group.list.length > PER_GROUP">
+          <el-pagination size="small" background layout="prev, pager, next" :total="group.list.length"
+            :page-size="PER_GROUP" :current-page="groupPage(group)"
+            @current-change="(p: number) => onGroupPage(group, p)" />
+        </div>
       </el-collapse-item>
     </el-collapse>
 
@@ -122,6 +129,10 @@ const categoryOptions = ['抗生素', '驱虫药', '疫苗', '皮肤用药', '�
 const departmentOptions = ['内科', '外科', '皮肤科', '影像科', '口腔科', '眼科', '骨科', '传染病科', '药房']
 
 const query = reactive({ keyword: '', department: '', lowStockOnly: false })
+// 每个科室组每页显示的药品数
+const PER_GROUP = 8
+// 各科室组当前页码（key 为科室名）
+const pageMap = reactive<Record<string, number>>({})
 const form = reactive({
   drugName: '', spec: '', manufacturer: '', approvalNo: '', category: '', department: '',
   unit: '盒', price: null as number | null, stock: 0, warningStock: 10, remark: ''
@@ -157,12 +168,27 @@ const fetchList = async () => {
     })
     let rows: any[] = res?.data?.records || res?.records || []
     list.value = rows
+    Object.keys(pageMap).forEach(k => (pageMap[k] = 1))
     activeDepartments.value = groupedDrugs.value.map(g => g.department)
   } catch (e) {
     ElMessage.error('拉取药品列表失败')
   } finally {
     loading.value = false
   }
+}
+
+// 某科室组当前页对应的数据切片
+const pagedList = (g: any) => {
+  const p = pageMap[g.department] || 1
+  return g.list.slice((p - 1) * PER_GROUP, p * PER_GROUP)
+}
+const groupPage = (g: any) => pageMap[g.department] || 1
+const onGroupPage = (g: any, p: number) => {
+  pageMap[g.department] = p
+}
+
+const onSearch = () => {
+  fetchList()
 }
 
 const openCreate = () => {
@@ -263,4 +289,5 @@ onMounted(fetchList)
 .header h2 { margin: 0; color: #303133; }
 .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
 .dept-title { font-weight: bold; color: #303133; display: flex; align-items: center; }
+.group-pager { margin-top: 10px; display: flex; justify-content: flex-end; }
 </style>

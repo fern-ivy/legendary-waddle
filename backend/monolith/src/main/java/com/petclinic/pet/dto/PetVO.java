@@ -17,6 +17,8 @@ public class PetVO {
 
     private Long id;
     private Long ownerId;
+    /** 主人显示名（真实姓名，无则用户名） */
+    private String ownerName;
     private String name;
     private String species;
     private String breed;

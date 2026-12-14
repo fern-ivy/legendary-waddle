@@ -122,7 +122,15 @@ const fetchOrders = async () => {
       params: { pageNum: 1, pageSize: 50 },
     })
     if (res.code === 0) {
-      orders.value = res.data?.records || []
+      const list: any[] = res.data?.records || []
+      // 有效订单排前面，取消的沉底；组内按下单时间倒序，避免新取消单把有效单挤下去
+      const rank = (s: string) =>
+        s === 'CANCELLED' ? 2 : s === 'DONE' ? 1 : 0
+      list.sort((a, b) => {
+        const r = rank(a.status) - rank(b.status)
+        return r !== 0 ? r : (b.createdAt || '').localeCompare(a.createdAt || '')
+      })
+      orders.value = list
     } else {
       orders.value = []
     }
