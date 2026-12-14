@@ -30,5 +30,7 @@ public class ModuleApiPrefixConfig implements WebMvcConfigurer {
                 c -> c.getPackageName().startsWith("com.petclinic.appointment.controller"));
         configurer.addPathPrefix("/api/record",
                 c -> c.getPackageName().startsWith("com.petclinic.record.controller"));
+        configurer.addPathPrefix("/api/pharmacy",
+                c -> c.getPackageName().startsWith("com.petclinic.pharmacy.controller"));
     }
 }

@@ -5,8 +5,10 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
+import java.time.LocalDateTime;
+
 /**
- * 检验报告实体，对应 {@code lab_reports} 表。
+ * 检验报告实体，对应 {@code record_lab_reports} 表。
  * 报告内容为密文（Base64）存 VARBINARY 列。
  */
 @Data
@@ -30,4 +32,7 @@ public class LabReport {
 
     /** 附件 URL（对象存储） */
     private String attachmentUrl;
+
+    /** 创建时间 */
+    private LocalDateTime createdAt;
 }

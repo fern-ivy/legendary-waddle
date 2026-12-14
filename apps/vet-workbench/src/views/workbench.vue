@@ -89,9 +89,14 @@
           <el-divider content-position="left">💊 处方明细</el-divider>
 
           <div v-for="(item, idx) in recordForm.prescriptionItems" :key="idx" class="rx-item">
-            <el-input v-model="item.drugName" placeholder="药品名" style="width: 28%" />
-            <el-input v-model="item.dosage" placeholder="剂量（如 250mg）" style="width: 22%" />
-            <el-input v-model="item.usage" placeholder="用法（如 每日两次）" style="width: 38%" />
+            <el-select v-model="item.drugId" filterable remote clearable placeholder="搜索药品名选择"
+              :remote-method="searchDrugs" :loading="drugSearching" style="width: 30%"
+              @change="(val: any) => onDrugSelect(idx, val)">
+              <el-option v-for="d in drugOptions" :key="d.id" :label="drugLabel(d)" :value="d.id" />
+            </el-select>
+            <el-input v-model="item.dosage" placeholder="剂量（如 250mg）" style="width: 20%" />
+            <el-input-number v-model="item.quantity" :min="1" :max="999" placeholder="数量" style="width: 16%" />
+            <el-input v-model="item.usage" placeholder="用法（如 每日两次）" style="width: 26%" />
             <el-button type="danger" text @click="removeRx(idx)">删除</el-button>
           </div>
           <el-button type="primary" plain size="small" @click="addRx">+ 添加药品</el-button>
@@ -131,11 +136,9 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import type { FormInstance } from 'element-plus'
 import { http } from '@petclinic/shared'
-import { useAuthStore } from '../stores/auth'
 
 const route = useRoute()
 const router = useRouter()
-const authStore = useAuthStore()
 
 const formRef = ref<FormInstance>()
 const saving = ref(false)
@@ -151,8 +154,45 @@ const recordForm = ref({
   chiefComplaint: '',
   diagnosis: '',
   prescription: '',
-  prescriptionItems: [] as { drugName: string; dosage: string; usage: string }[]
+  prescriptionItems: [] as { drugId: number | null; drugName: string; dosage: string; usage: string; quantity: number | null }[]
 })
+
+// 药品搜索（选药下拉用）
+const drugOptions = ref<any[]>([])
+const drugSearching = ref(false)
+
+const searchDrugs = async (keyword: string) => {
+  drugSearching.value = true
+  try {
+    const res: any = await http.get('/pharmacy/drugs', {
+      params: { keyword, pageNum: 1, pageSize: 50 }
+    })
+    drugOptions.value = res?.data?.records || res?.records || []
+  } catch (e) {
+    console.warn('搜索药品失败', e)
+  } finally {
+    drugSearching.value = false
+  }
+}
+
+const drugLabel = (d: any) => {
+  const stock = d.stock != null ? d.stock : '-'
+  const unit = d.unit || ''
+  return `${d.drugName}（${d.spec || '-'}，库存 ${stock}${unit}）`
+}
+
+const onDrugSelect = (idx: number, drugId: number | null) => {
+  const item = recordForm.value.prescriptionItems[idx]
+  if (drugId == null) {
+    item.drugName = ''
+    return
+  }
+  const d = drugOptions.value.find((x: any) => x.id === drugId)
+  if (d) {
+    item.drugName = d.drugName
+    if (item.quantity == null) item.quantity = 1
+  }
+}
 
 // 随访计划
 const followUpEnabled = ref(false)
@@ -184,7 +224,7 @@ const scheduleTime = computed(() => {
 })
 
 const addRx = () => {
-  recordForm.value.prescriptionItems.push({ drugName: '', dosage: '', usage: '' })
+  recordForm.value.prescriptionItems.push({ drugId: null, drugName: '', dosage: '', usage: '', quantity: null })
 }
 
 const removeRx = (idx: number) => {
@@ -201,20 +241,9 @@ const loadContext = async () => {
     id: Number(appointmentId),
     petId: Number(petId),
     vetId: Number(route.query.vetId),
-    appointmentNo: '',
-    scheduleStart: null,
-    scheduleEnd: null
-  }
-
-  // 拉取预约单详情（拿时段、单号）
-  try {
-    const apptRes: any = await http.get(`/appointment/appointments/${appointmentId}`)
-    const appt = apptRes?.data
-    if (appt) {
-      currentAppointment.value.appointmentNo = appt.appointmentNo || ''
-    }
-  } catch (e) {
-    console.warn('查询预约单失败', e)
+    appointmentNo: (route.query.appointmentNo as string) || '',
+    scheduleStart: (route.query.scheduleStart as string) || null,
+    scheduleEnd: (route.query.scheduleEnd as string) || null
   }
 
   // 拉取宠物详情
@@ -262,15 +291,26 @@ const submitRecord = async () => {
   if (!formRef.value) return
   await formRef.value.validate(async (valid) => {
     if (!valid) return
-    if (!currentAppointment.value || !authStore.vetId) {
+    if (!currentAppointment.value) {
       ElMessage.error('接诊信息缺失，请重新选择患者')
       return
     }
+    const vetId = currentAppointment.value.vetId
+    if (!vetId) {
+      ElMessage.error('未定位到接诊医生，请返回待接诊列表重新选择')
+      return
+    }
 
-    // 过滤空的处方明细
+    // 组装处方明细：至少要有药品名（选药或手填）
     const items = recordForm.value.prescriptionItems
       .filter((it) => it.drugName.trim() !== '')
-      .map((it) => ({ drugName: it.drugName, dosage: it.dosage, usage: it.usage }))
+      .map((it) => ({
+        drugId: it.drugId,
+        drugName: it.drugName,
+        dosage: it.dosage,
+        usage: it.usage,
+        quantity: it.quantity
+      }))
 
     saving.value = true
     try {
@@ -278,7 +318,7 @@ const submitRecord = async () => {
       const res: any = await http.post('/record/records', {
         appointmentId: currentAppointment.value.id,
         petId: currentAppointment.value.petId,
-        vetId: authStore.vetId,
+        vetId,
         chiefComplaint: recordForm.value.chiefComplaint,
         diagnosis: recordForm.value.diagnosis,
         prescription: recordForm.value.prescription || '',
@@ -296,7 +336,7 @@ const submitRecord = async () => {
           await http.post('/record/follow-ups', {
             recordId: record.id,
             petId: currentAppointment.value.petId,
-            vetId: authStore.vetId,
+            vetId,
             type: followUpForm.value.type,
             title: followUpForm.value.title,
             content: followUpForm.value.content || '',
@@ -311,7 +351,7 @@ const submitRecord = async () => {
       // 2. 完成接诊（预约状态流转 PAID -> DONE）
       try {
         await http.post(`/appointment/appointments/${currentAppointment.value.id}/complete`, null, {
-          params: { vetId: authStore.vetId }
+          params: { vetId }
         })
       } catch (e) {
         console.warn('完成接诊状态流转失败', e)

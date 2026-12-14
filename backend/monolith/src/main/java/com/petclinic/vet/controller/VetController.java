@@ -3,6 +3,7 @@ package com.petclinic.vet.controller;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.petclinic.common.api.Result;
 import com.petclinic.vet.dto.VetCreateRequest;
+import com.petclinic.vet.dto.VetOverviewVO;
 import com.petclinic.vet.dto.VetQueryRequest;
 import com.petclinic.vet.dto.VetUpdateRequest;
 import com.petclinic.vet.dto.VetVO;
@@ -16,7 +17,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /**
  * 医生接口。
@@ -59,5 +63,12 @@ public class VetController {
     public Result<Void> delete(@PathVariable Long id) {
         vetService.delete(id);
         return Result.ok();
+    }
+
+    /** 医生总览（医院端）：每位医生的病例/排班/处方统计 */
+    @GetMapping("/overview")
+    public Result<List<VetOverviewVO>> overview(
+            @RequestParam(required = false) String keyword) {
+        return Result.ok(vetService.overview(keyword));
     }
 }

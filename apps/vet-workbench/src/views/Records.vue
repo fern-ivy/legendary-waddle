@@ -5,6 +5,13 @@
       <p>所有病历均加密存储，查看操作会记录审计日志</p>
     </div>
 
+    <div class="toolbar">
+      <el-select v-model="filterVetId" placeholder="按医生筛选（全部）" clearable filterable
+        style="width: 220px" @change="fetchRecords">
+        <el-option v-for="v in vets" :key="v.id" :label="v.realName" :value="v.id" />
+      </el-select>
+    </div>
+
     <el-table :data="recordList" style="width: 100%" stripe border v-loading="loading">
       <el-table-column prop="petName" label="宠物" width="120" />
       <el-table-column prop="diagnosis" label="诊断结果" />
@@ -53,15 +60,14 @@
 import { onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { http } from '@petclinic/shared'
-import { useAuthStore } from '../stores/auth'
-
-const authStore = useAuthStore()
 
 const loading = ref(false)
 const detailLoading = ref(false)
 const showDetail = ref(false)
 const currentRecord = ref<any>({})
 const recordList = ref<any[]>([])
+const filterVetId = ref<number | null>(null)
+const vets = ref<any[]>([])
 
 const formatTime = (t: string) => {
   if (!t) return '-'
@@ -69,15 +75,13 @@ const formatTime = (t: string) => {
 }
 
 const fetchRecords = async () => {
-  if (!authStore.vetId) {
-    ElMessage.warning('未定位到医生档案，请重新登录')
-    return
-  }
   loading.value = true
   try {
-    const res: any = await http.get('/record/records', {
-      params: { vetId: authStore.vetId, pageNum: 1, pageSize: 50 }
-    })
+    // 医院视角：查看全部病例，可按医生筛选
+    const params: any = { pageNum: 1, pageSize: 100 }
+    if (filterVetId.value != null) params.vetId = filterVetId.value
+
+    const res: any = await http.get('/record/records', { params })
     const records = res?.data?.records || res?.records || []
 
     // join 宠物名
@@ -96,6 +100,13 @@ const fetchRecords = async () => {
   } finally {
     loading.value = false
   }
+}
+
+const fetchVets = async () => {
+  try {
+    const res: any = await http.get('/vet/vets', { params: { pageNum: 1, pageSize: 100 } })
+    vets.value = res?.data?.records || res?.records || []
+  } catch (e) { /* ignore */ }
 }
 
 const viewRecord = async (row: any) => {
@@ -121,7 +132,10 @@ const viewRecord = async (row: any) => {
   }
 }
 
-onMounted(fetchRecords)
+onMounted(() => {
+  fetchVets()
+  fetchRecords()
+})
 </script>
 
 <style scoped>
@@ -129,6 +143,7 @@ onMounted(fetchRecords)
 .header { margin-bottom: 20px; }
 .header h2 { margin: 0 0 5px 0; color: #303133; }
 .header p { color: #909399; font-size: 13px; }
+.toolbar { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; }
 .record-detail p { line-height: 1.8; color: #606266; margin: 6px 0; }
 .rx-list { margin-top: 10px; color: #606266; }
 .rx-row { padding: 6px 10px; background: #f5f7fa; border-radius: 4px; margin: 6px 0; font-size: 13px; }

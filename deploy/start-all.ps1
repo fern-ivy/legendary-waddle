@@ -17,7 +17,7 @@ $PORT        = 8080
 # ---------- 2. 中间件连接（按服务器实际地址修改） ----------
 $env:MYSQL_ADDR     = "localhost:3306"            # 本机裸装 MySQL 默认 3306
 $env:MYSQL_USER     = "root"
-$env:MYSQL_PASSWORD = "root123"
+$env:MYSQL_PASSWORD = "20060608xly"
 $env:REDIS_ADDR     = "localhost"
 $env:REDIS_PORT     = "6379"
 $env:REDIS_PASSWORD = ""

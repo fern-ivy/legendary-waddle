@@ -2,15 +2,21 @@
   <div class="patients">
     <div class="header">
       <h1>今日待接诊患者</h1>
-      <el-tag type="danger" effect="dark" round>
-        当前排队：{{ totalPatients }} 位
-      </el-tag>
+      <div class="header-actions">
+        <el-select v-model="filterVetId" placeholder="全部医生" clearable style="width: 160px" @change="fetchPending">
+          <el-option v-for="v in vets" :key="v.id" :label="v.realName" :value="v.id" />
+        </el-select>
+        <el-tag type="danger" effect="dark" round>
+          当前排队：{{ totalPatients }} 位
+        </el-tag>
+      </div>
     </div>
 
     <el-table :data="patientList" style="width: 100%" stripe border v-loading="loading">
       <el-table-column prop="petName" label="宠物名" width="120" />
       <el-table-column prop="petBreed" label="品种" width="120" />
       <el-table-column prop="petGender" label="性别" width="80" />
+      <el-table-column prop="vetName" label="医生" width="100" />
       <el-table-column prop="scheduleTime" label="预约时段" width="180" />
       <el-table-column prop="appointmentNo" label="预约单号" width="200" />
       <el-table-column label="状态" width="100">
@@ -36,13 +42,13 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { http } from '@petclinic/shared'
-import { useAuthStore } from '../stores/auth'
 
 const router = useRouter()
-const authStore = useAuthStore()
 
 const loading = ref(false)
 const patientList = ref<any[]>([])
+const vets = ref<any[]>([])
+const filterVetId = ref<number | null>(null)
 
 const totalPatients = computed(() => patientList.value.length)
 
@@ -54,16 +60,22 @@ const formatTime = (start: string, end: string) => {
   return `${s} - ${e}`
 }
 
-const fetchPending = async () => {
-  if (!authStore.vetId) {
-    ElMessage.warning('未定位到医生档案，请重新登录')
-    return
+// 拉取医生列表（用于筛选下拉 + join 医生名）
+const fetchVets = async () => {
+  try {
+    const res: any = await http.get('/vet/vets', { params: { pageNum: 1, pageSize: 100 } })
+    vets.value = res?.data?.records || res?.records || []
+  } catch (e) {
+    console.warn('拉取医生列表失败', e)
   }
+}
+
+const fetchPending = async () => {
   loading.value = true
   try {
-    const res: any = await http.get('/appointment/appointments/vet/pending', {
-      params: { vetId: authStore.vetId, pageNum: 1, pageSize: 50 }
-    })
+    const params: any = { pageNum: 1, pageSize: 50 }
+    if (filterVetId.value != null) params.vetId = filterVetId.value
+    const res: any = await http.get('/appointment/appointments/vet/pending', { params })
     const records = res?.data?.records || res?.records || []
 
     // 逐个 join 宠物信息（拿名字/品种/性别）
@@ -82,11 +94,13 @@ const fetchPending = async () => {
       } catch (e) {
         console.warn('查询宠物失败', e)
       }
+      const vetName = vets.value.find((v: any) => v.id === a.vetId)?.realName || '未知医生'
       return {
         ...a,
         petName,
         petBreed,
         petGender,
+        vetName,
         scheduleTime: formatTime(a.scheduleStart, a.scheduleEnd)
       }
     }))
@@ -107,16 +121,23 @@ const startDiagnosis = (row: any) => {
       appointmentId: row.id,
       petId: row.petId,
       petName: row.petName,
-      vetId: row.vetId
+      vetId: row.vetId,
+      appointmentNo: row.appointmentNo,
+      scheduleStart: row.scheduleStart,
+      scheduleEnd: row.scheduleEnd
     }
   })
 }
 
-onMounted(fetchPending)
+onMounted(async () => {
+  await fetchVets()
+  fetchPending()
+})
 </script>
 
 <style scoped>
 .patients { padding: 20px; background: #fff; border-radius: 8px; margin: 20px; }
 .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
 .header h1 { margin: 0; font-size: 20px; color: #333; }
+.header-actions { display: flex; align-items: center; gap: 12px; }
 </style>

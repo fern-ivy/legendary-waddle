@@ -17,6 +17,7 @@ public class VetVO {
     private String realName;
     private String title;
     private String licenseNo;
+    private String department;
     private String avatarUrl;
     private List<String> specialties;
     private LocalDateTime createdAt;
@@ -28,6 +29,7 @@ public class VetVO {
         vo.setRealName(vet.getRealName());
         vo.setTitle(vet.getTitle());
         vo.setLicenseNo(vet.getLicenseNo());
+        vo.setDepartment(vet.getDepartment());
         vo.setAvatarUrl(vet.getAvatarUrl());
         vo.setCreatedAt(vet.getCreatedAt());
         return vo;
