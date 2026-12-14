@@ -30,6 +30,7 @@
             <span class="time">{{ fmtTime(rec.createdAt) }}</span>
           </div>
           <el-tag size="small" type="success" effect="plain">已归档</el-tag>
+          <el-button size="small" type="primary" plain @click="exportRecord(rec)">导出病历</el-button>
         </div>
 
         <div class="record-body">
@@ -63,9 +64,11 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { http } from '@petclinic/shared'
 
+const route = useRoute()
 const pets = ref<any[]>([])
 const selectedPetId = ref<number | null>(null)
 const records = ref<any[]>([])
@@ -77,8 +80,15 @@ const fetchPets = async () => {
     const res: any = await http.get('/pet/pets', { params: { pageNum: 1, pageSize: 50 } })
     if (res.code === 0) {
       pets.value = res.data?.records || []
+      // 宠物详情页跳转过来时带 petId 参数：直接选中对应宠物，无需再手动选择
+      const qPetId = Number(route.query.petId)
+      if (qPetId && pets.value.some((p: any) => p.id === qPetId)) {
+        selectedPetId.value = qPetId
+      }
       if (!selectedPetId.value && pets.value.length > 0) {
         selectedPetId.value = pets.value[0].id
+      }
+      if (selectedPetId.value) {
         fetchRecords()
       }
     }
@@ -122,6 +132,35 @@ const fetchRecords = async () => {
 }
 
 const vetName = (vetId: number) => vetMap.value[vetId]?.realName || `医生 #${vetId}`
+const petNameOf = (petId: number) => pets.value.find((p) => p.id === petId)?.name || `宠物 #${petId}`
+
+/** 导出单条病历为 Word 可打开的 .doc 文件 */
+const exportRecord = (rec: any) => {
+  const items = rec.prescriptionItems || []
+  const esc = (s: any) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  const html = `<html><head><meta charset="utf-8"><title>电子病历</title></head><body
+    style="font-family:'Microsoft YaHei',sans-serif;max-width:700px;margin:30px auto;color:#303133;">
+    <h2 style="text-align:center;border-bottom:2px solid #2b7cff;padding-bottom:10px;">宠物医院 电子病历单</h2>
+    <p><b>宠物：</b>${esc(petNameOf(rec.petId))}</p>
+    <p><b>接诊医生：</b>${esc(vetName(rec.vetId))}</p>
+    <p><b>就诊时间：</b>${esc(fmtTime(rec.createdAt))}</p>
+    <p><b>主诉：</b>${esc(rec.chiefComplaint)}</p>
+    <p><b>诊断：</b>${esc(rec.diagnosis)}</p>
+    <p><b>处理意见：</b>${esc(rec.prescription || '无')}</p>
+    ${items.length ? `<p><b>处方明细：</b></p>
+    <table border="1" cellspacing="0" style="border-collapse:collapse;width:100%;font-size:13px;">
+      <tr style="background:#eef5ff;"><th style="padding:6px;">药品</th><th style="padding:6px;">剂量</th><th style="padding:6px;">用法</th></tr>
+      ${items.map((it: any) => `<tr><td style="padding:6px;">${esc(it.drugName)}</td><td style="padding:6px;">${esc(it.dosage || '-')}</td><td style="padding:6px;">${esc(it.usage || '-')}</td></tr>`).join('')}
+    </table>` : ''}
+    <p style="margin-top:40px;color:#909399;font-size:12px;">本病历由系统导出，敏感信息全程加密存储。</p>
+  </body></html>`
+  const blob = new Blob(['\ufeff' + html], { type: 'application/msword;charset=utf-8' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = `病历单-${petNameOf(rec.petId)}-${String(rec.createdAt).slice(0, 10)}.doc`
+  a.click()
+  URL.revokeObjectURL(a.href)
+}
 const fmtTime = (t: string) => {
   if (!t) return ''
   const d = new Date(t)

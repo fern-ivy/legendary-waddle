@@ -22,7 +22,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/admin")
 @RequiredArgsConstructor
-@RequireRole("ADMIN")
+@RequireRole(any = {"ADMIN", "HOSPITAL"})
 public class AdminStatsController {
 
     private final AdminStatsMapper adminStatsMapper;

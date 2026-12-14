@@ -36,7 +36,15 @@
       </div>
     </div>
 
-    <!-- 医生号源列表（按医生分组，时段自选） -->
+    <!-- 按医生筛选 -->
+    <div class="vet-select-bar">
+      <span class="label">就诊医生：</span>
+      <el-select v-model="vetFilter" placeholder="全部医生（可按医生筛选）" clearable filterable style="width: 240px">
+        <el-option v-for="v in vets" :key="v.id" :label="`${v.realName}（${v.title || '医生'}）`" :value="v.id" />
+      </el-select>
+      <span class="vet-tip" v-if="vetFilter">当前只显示「{{ vetName(vetFilter) }}」的号源</span>
+    </div>
+
     <div class="doctor-list">
       <el-empty v-if="!loading && groupedSchedules.length === 0" description="该日期暂无可预约号源" />
 
@@ -99,8 +107,13 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { http } from '@petclinic/shared'
+
+const route = useRoute()
+// 从复诊计划/医生详情跳转过来时带参数：vetId 只看该医生号源，petId 直接选中宠物
+const vetFilter = ref<number | null>(Number(route.query.vetId) || null)
 
 // 支付超时分钟数（与后端 pay-timeout-minutes 对齐，仅用于提示展示）
 const payTimeoutMinutes = ref(15)
@@ -139,6 +152,8 @@ const buildDateList = () => {
 
 // 医生映射
 const vetMap = ref<Record<number, any>>({})
+// 医生列表（用于筛选下拉）
+const vets = ref<any[]>([])
 
 // 我的预约
 const myAppointments = ref<any[]>([])
@@ -152,6 +167,10 @@ const fetchPets = async () => {
     const res: any = await http.get('/pet/pets', { params: { pageNum: 1, pageSize: 50 } })
     if (res.code === 0) {
       pets.value = res.data?.records || []
+      const qPetId = Number(route.query.petId)
+      if (!selectedPetId.value && qPetId && pets.value.some((p: any) => p.id === qPetId)) {
+        selectedPetId.value = qPetId
+      }
       if (!selectedPetId.value && pets.value.length > 0) {
         selectedPetId.value = pets.value[0].id
       }
@@ -166,6 +185,7 @@ const fetchVets = async () => {
   try {
     const res: any = await http.get('/vet/vets', { params: { pageNum: 1, pageSize: 50 } })
     if (res.code === 0) {
+      vets.value = res.data?.records || []
       const map: Record<number, any> = {}
       ;(res.data?.records || []).forEach((v: any) => {
         map[v.id] = v
@@ -219,6 +239,8 @@ const groupedSchedules = computed(() => {
     // 按选中日期过滤
     const dateStr = (s.startTime || '').slice(0, 10)
     if (selectedDate.value && dateStr !== selectedDate.value) return
+    // 按指定医生过滤（复诊/医生详情跳转进入时）
+    if (vetFilter.value && s.vetId !== vetFilter.value) return
     if (!map.has(s.vetId)) map.set(s.vetId, [])
     map.get(s.vetId)!.push(s)
   })
@@ -382,6 +404,10 @@ onMounted(async () => {
 .date-item .d-day { font-size: 14px; font-weight: 600; color: #303133; }
 .date-item.active .d-week { color: rgba(255,255,255,0.85); }
 .date-item.active .d-day { color: #fff; }
+
+.vet-select-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; padding: 14px 16px; background: #f5f7fa; border-radius: 10px; }
+.vet-select-bar .label { color: #606266; font-weight: 500; }
+.vet-select-bar .vet-tip { color: #909399; font-size: 13px; margin-left: 4px; }
 
 .doctor-list { display: flex; flex-direction: column; gap: 16px; }
 .doctor-card { background: #fff; border: 1px solid #ebeef5; border-radius: 12px; padding: 20px 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.03); transition: all 0.3s; }

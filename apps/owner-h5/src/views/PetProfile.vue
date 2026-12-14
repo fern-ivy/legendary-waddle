@@ -23,7 +23,7 @@
         </div>
         
         <div class="pet-info" @click="goDetail(pet.id)">
-          <div class="info-item"><span>性别：</span>{{ pet.gender }}</div>
+          <div class="info-item"><span>性别：</span>{{ pet.gender === 'M' ? '公' : pet.gender === 'F' ? '母' : pet.gender }}</div>
           <div class="info-item"><span>年龄：</span>{{ calculateAge(pet.birthDate) }}</div>
           <div class="info-item"><span>体重：</span>{{ pet.weight ? pet.weight + ' kg' : '未记录' }}</div>
           <div class="info-item"><span>主人：</span>{{ pet.ownerName }}</div>
@@ -48,7 +48,7 @@
             <span v-else class="avatar-text">{{ petForm.petName ? petForm.petName.charAt(0) : '宠' }}</span>
           </div>
           <div class="avatar-edit-actions">
-            <el-button size="small" @click="triggerUpload">上传小猫照片</el-button>
+            <el-button size="small" @click="triggerUpload">上传照片</el-button>
             <div class="avatar-tip">选图后自动裁成正方形头像</div>
           </div>
           <input ref="fileInput" type="file" accept="image/*" style="display: none" @change="onFileChange" />
@@ -144,7 +144,7 @@ const fetchPets = async () => {
       birthDate: p.birthDate,
       weight: p.weightKg ?? null,
       avatarUrl: p.avatarUrl || '',
-      ownerName: p.ownerId != null ? `用户 #${p.ownerId}` : ''
+      ownerName: p.ownerName || (p.ownerId != null ? `用户 #${p.ownerId}` : '')
     }))
   } catch (err) {
     ElMessage.error('后端服务未启动或网络错误')

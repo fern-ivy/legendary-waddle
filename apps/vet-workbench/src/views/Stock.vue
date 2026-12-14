@@ -84,6 +84,11 @@
           <template #default="scope">{{ formatTime(scope.row.createdAt) }}</template>
         </el-table-column>
       </el-table>
+
+      <div class="pager">
+        <el-pagination background layout="prev, pager, next, total" :total="logTotal"
+          :page-size="logQuery.pageSize" :current-page="logQuery.pageNum" @current-change="onLogPageChange" />
+      </div>
     </div>
 
     <!-- 出入库弹窗 -->
@@ -123,8 +128,11 @@ const changeType = ref<'IN' | 'OUT'>('IN')
 const lockedDrug = ref(false)
 const list = ref<any[]>([])
 const logs = ref<any[]>([])
+const logTotal = ref(0)
 const total = ref(0)
 const formRef = ref<FormInstance>()
+
+const logQuery = reactive({ pageNum: 1, pageSize: 10 })
 
 const query = reactive({
   pageNum: 1,
@@ -177,13 +185,21 @@ const onSearch = () => {
 const fetchLogs = async () => {
   logLoading.value = true
   try {
-    const res: any = await http.get('/pharmacy/stock/logs', { params: { pageNum: 1, pageSize: 50 } })
+    const res: any = await http.get('/pharmacy/stock/logs', {
+      params: { pageNum: logQuery.pageNum, pageSize: logQuery.pageSize }
+    })
     logs.value = res?.data?.records || res?.records || []
+    logTotal.value = Number(res?.data?.total ?? res?.total ?? 0)
   } catch (e) {
     // 流水加载失败不阻断主流程
   } finally {
     logLoading.value = false
   }
+}
+
+const onLogPageChange = (p: number) => {
+  logQuery.pageNum = p
+  fetchLogs()
 }
 
 const onPageChange = (p: number) => {
@@ -213,6 +229,7 @@ const save = async () => {
       ElMessage.success(changeType.value === 'IN' ? '入库成功' : '出库成功')
       dialogVisible.value = false
       fetchList()
+      logQuery.pageNum = 1
       fetchLogs()
     } catch (e: any) {
       ElMessage.error(e?.response?.data?.message || '操作失败')
@@ -236,4 +253,5 @@ onMounted(() => {
 .pager { margin-top: 16px; display: flex; justify-content: flex-end; }
 .logs { margin-top: 30px; }
 .logs h3 { color: #303133; margin: 0 0 12px 0; font-size: 16px; }
+.logs .pager { margin-top: 16px; display: flex; justify-content: flex-end; }
 </style>

@@ -27,6 +27,9 @@ public class Appointment {
 
     private Long scheduleId;
 
+    /** 防重键：有效单（PENDING_PAY/PAID）时等于 schedule_id，取消/完成后置 NULL，配合唯一索引 uk_pet_active 实现「同宠物同号源仅一张有效单」 */
+    private Long activeKey;
+
     private String tenantId;
 
     /** PENDING_PAY / PAID / CHECKED_IN / IN_PROGRESS / DONE / CANCELLED */

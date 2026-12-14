@@ -1,9 +1,9 @@
 <template>
-  <div class="dashboard">
-    <header class="header">
-      <h1>📊 运营数据总览大屏</h1>
-      <span>实时监控 · 全局视图</span>
-    </header>
+  <div class="analytics">
+    <div class="header">
+      <h2>📊 运营数据总览</h2>
+      <el-button text @click="fetchStats">刷新</el-button>
+    </div>
 
     <!-- 数据指标卡片 -->
     <div class="stats-row" v-loading="loading">
@@ -48,7 +48,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, onBeforeUnmount, ref, nextTick } from 'vue'
 import * as echarts from 'echarts'
 import { ElMessage } from 'element-plus'
 import { http } from '@petclinic/shared'
@@ -56,6 +56,8 @@ import { http } from '@petclinic/shared'
 const pieChartRef = ref<HTMLElement | null>(null)
 const lineChartRef = ref<HTMLElement | null>(null)
 const loading = ref(false)
+let pieChart: echarts.ECharts | null = null
+let lineChart: echarts.ECharts | null = null
 
 const stats = ref({
   petCount: 0,
@@ -71,6 +73,8 @@ const stats = ref({
 const STATUS_TEXT: Record<string, string> = {
   PENDING_PAY: '待支付',
   PAID: '已支付',
+  CHECKED_IN: '已签到',
+  IN_PROGRESS: '接诊中',
   DONE: '已完成',
   CANCELLED: '已取消'
 }
@@ -92,6 +96,7 @@ const fetchStats = async () => {
         value: Number(s.value)
       }))
       stats.value.appointmentTrend = d.appointmentTrend || []
+      await nextTick()
       renderCharts()
     } else {
       ElMessage.error(res.message || '数据加载失败')
@@ -106,15 +111,14 @@ const fetchStats = async () => {
 const renderCharts = () => {
   // 饼图：预约状态分布
   if (pieChartRef.value) {
-    const pie = echarts.init(pieChartRef.value)
-    pie.setOption({
+    if (!pieChart) pieChart = echarts.init(pieChartRef.value)
+    pieChart.setOption({
       tooltip: { trigger: 'item' },
-      legend: { bottom: 0, textStyle: { color: '#889fbb' } },
+      legend: { bottom: 0 },
       series: [{
         type: 'pie',
         radius: ['40%', '70%'],
         center: ['50%', '45%'],
-        label: { color: '#fff' },
         data: stats.value.appointmentStatus
       }]
     })
@@ -122,39 +126,52 @@ const renderCharts = () => {
 
   // 折线图：近 7 天预约趋势
   if (lineChartRef.value) {
-    const line = echarts.init(lineChartRef.value)
+    if (!lineChart) lineChart = echarts.init(lineChartRef.value)
     const days = stats.value.appointmentTrend.map((t) => String(t.day).substring(5))
     const values = stats.value.appointmentTrend.map((t) => Number(t.cnt))
-    line.setOption({
+    lineChart.setOption({
       tooltip: { trigger: 'axis' },
       grid: { left: 40, right: 20, top: 30, bottom: 30 },
-      xAxis: { type: 'category', data: days, axisLine: { lineStyle: { color: '#334' } }, axisLabel: { color: '#889fbb' } },
-      yAxis: { type: 'value', minInterval: 1, splitLine: { lineStyle: { color: 'rgba(255,255,255,0.05)' } }, axisLabel: { color: '#889fbb' } },
+      xAxis: { type: 'category', data: days },
+      yAxis: { type: 'value', minInterval: 1 },
       series: [{
         data: values,
         type: 'line',
         smooth: true,
         areaStyle: { opacity: 0.2 },
-        itemStyle: { color: '#00a2ff' }
+        itemStyle: { color: '#409eff' }
       }]
     })
   }
 }
 
-onMounted(fetchStats)
+const handleResize = () => {
+  pieChart?.resize()
+  lineChart?.resize()
+}
+
+onMounted(async () => {
+  window.addEventListener('resize', handleResize)
+  await fetchStats()
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', handleResize)
+  pieChart?.dispose()
+  lineChart?.dispose()
+})
 </script>
 
 <style scoped>
-.dashboard { padding: 30px; }
-.header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 30px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 15px; }
-.header h1 { font-size: 26px; color: #00a2ff; margin: 0; }
-.header span { color: #889fbb; font-size: 14px; }
-.stats-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; margin-bottom: 30px; }
-.stat-card { background: rgba(255,255,255,0.03); border: 1px solid rgba(0, 162, 255, 0.2); padding: 20px; border-radius: 8px; }
-.stat-card p { color: #889fbb; font-size: 14px; margin-bottom: 10px; }
-.stat-card h2 { color: #fff; font-size: 30px; margin: 0; }
-.stat-card h2 span { font-size: 14px; color: #889fbb; font-weight: normal; }
-.charts-row { display: flex; gap: 20px; }
-.chart-box { flex: 1; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); padding: 20px; border-radius: 8px; }
-.chart-box h3 { color: #fff; margin-bottom: 15px; font-size: 16px; font-weight: normal; }
+.analytics { padding: 20px; }
+.header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.header h2 { margin: 0; color: #303133; }
+.stats-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; margin-bottom: 20px; }
+.stat-card { background: #fff; border: 1px solid #e4e7ed; padding: 20px; border-radius: 8px; }
+.stat-card p { color: #909399; font-size: 14px; margin-bottom: 10px; }
+.stat-card h2 { color: #303133; font-size: 28px; margin: 0; }
+.stat-card h2 span { font-size: 14px; color: #909399; font-weight: normal; }
+.charts-row { display: flex; gap: 16px; }
+.chart-box { flex: 1; background: #fff; border: 1px solid #e4e7ed; padding: 20px; border-radius: 8px; }
+.chart-box h3 { color: #303133; margin: 0 0 15px; font-size: 15px; font-weight: normal; }
 </style>

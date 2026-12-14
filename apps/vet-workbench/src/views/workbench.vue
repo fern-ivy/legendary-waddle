@@ -210,8 +210,8 @@ const formRules = {
 
 const petGenderText = computed(() => {
   const g = pet.value.gender
-  if (g === 'MALE' || g === '公' || g === '雄') return '公'
-  if (g === 'FEMALE' || g === '母' || g === '雌') return '母'
+  if (g === 'M' || g === 'MALE' || g === '公' || g === '雄') return '公'
+  if (g === 'F' || g === 'FEMALE' || g === '母' || g === '雌') return '母'
   return g || '-'
 })
 
@@ -298,6 +298,12 @@ const submitRecord = async () => {
     const vetId = currentAppointment.value.vetId
     if (!vetId) {
       ElMessage.error('未定位到接诊医生，请返回待接诊列表重新选择')
+      return
+    }
+
+    // 随访开关打开但表单不完整时，显式拦截，避免静默丢失复诊计划
+    if (followUpEnabled.value && (!followUpForm.value.plannedDate || !followUpForm.value.title.trim())) {
+      ElMessage.error('已开启随访计划，但计划日期或标题未填写，请补全后再保存')
       return
     }
 

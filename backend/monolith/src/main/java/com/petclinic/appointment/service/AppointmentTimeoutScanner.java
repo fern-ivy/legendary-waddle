@@ -63,10 +63,11 @@ public class AppointmentTimeoutScanner {
                     continue;
                 }
 
-                Appointment update = new Appointment();
-                update.setId(appointmentId);
-                update.setStatus(Appointment.STATUS_CANCELLED);
-                appointmentMapper.updateById(update);
+                // 置为取消，并释放防重键（active_key 置 NULL，允许同宠物同号源重新预约）
+                appointmentMapper.update(null, new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<Appointment>()
+                        .eq(Appointment::getId, appointmentId)
+                        .set(Appointment::getStatus, Appointment.STATUS_CANCELLED)
+                        .set(Appointment::getActiveKey, null));
 
                 scheduleMapper.releaseStock(latest.getScheduleId());
                 stockService.release(latest.getScheduleId(), 1);

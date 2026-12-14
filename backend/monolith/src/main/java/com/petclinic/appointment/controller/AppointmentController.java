@@ -76,12 +76,16 @@ public class AppointmentController {
     /**
      * 待接诊列表：按医生 ID 查「已支付待接诊」预约单。
      * vetId 可选——为空时返回全院（当前租户内）所有待接诊单，供医院端总览。
+     * date 可选（yyyy-MM-dd）——按号源就诊日期过滤，为空时不限日期。
      */
     @GetMapping("/vet/pending")
     public Result<IPage<AppointmentVO>> vetPending(@RequestParam(required = false) Long vetId,
+                                                   @RequestParam(required = false)
+                                                   @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE)
+                                                   java.time.LocalDate date,
                                                    @RequestParam(defaultValue = "1") long pageNum,
                                                    @RequestParam(defaultValue = "50") long pageSize) {
-        return Result.ok(appointmentService.pageVetPending(vetId, pageNum, pageSize));
+        return Result.ok(appointmentService.pageVetPending(vetId, date, pageNum, pageSize));
     }
 
     /**
