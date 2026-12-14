@@ -5,6 +5,7 @@ const router = createRouter({
     routes: [
         // 访问根路径时，默认重定向到首页
         { path: '/', redirect: '/home' },
+        { path: '/login', component: () => import('../views/Login.vue') },
         { path: '/home', component: () => import('../views/Home.vue') },
         { path: '/analytics', component: () => import('../views/Analytics.vue') },
         { path: '/records', component: () => import('../views/Records.vue') },
@@ -54,7 +55,12 @@ const autoLogin = async (): Promise<boolean> => {
 }
 
 // 登录守卫：无 token 时用固定医院账号自动登录
-router.beforeEach(async (_to, _from, next) => {
+router.beforeEach(async (to, _from, next) => {
+    // 登录页直接放行：http.ts 遇到 401 会跳这里，若再自动登录会来回跳形成死循环
+    if (to.path === '/login') {
+        next()
+        return
+    }
     const token = localStorage.getItem('access_token')
     if (token) {
         next()
@@ -65,8 +71,8 @@ router.beforeEach(async (_to, _from, next) => {
         next()
         return
     }
-    // 自动登录失败（后端未启动等），停留当前页，不做跳转
-    next()
+    // 自动登录失败（后端未启动等），放行到登录页让用户手动登录，而不是停在空白页
+    next('/login')
 })
 
 export default router

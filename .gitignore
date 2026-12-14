@@ -50,3 +50,6 @@ server/db.json
 
 # 管理端已删除，本地残留目录忽略（防止误提交）
 apps/admin-dashboard/
+
+# Local dev scripts with machine-specific paths (not for sharing)
+local-dev/
