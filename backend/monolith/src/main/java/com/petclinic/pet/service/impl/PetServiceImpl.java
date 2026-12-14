@@ -15,10 +15,14 @@ import com.petclinic.pet.dto.PetVO;
 import com.petclinic.pet.entity.Pet;
 import com.petclinic.pet.mapper.PetMapper;
 import com.petclinic.pet.service.PetService;
+import com.petclinic.record.entity.MedicalRecord;
+import com.petclinic.record.mapper.MedicalRecordMapper;
 import com.petclinic.user.entity.User;
 import com.petclinic.user.mapper.UserMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
@@ -34,6 +38,7 @@ public class PetServiceImpl implements PetService {
 
     private final PetMapper petMapper;
     private final UserMapper userMapper;
+    private final MedicalRecordMapper medicalRecordMapper;
 
     @Override
     @Transactional
@@ -62,8 +67,40 @@ public class PetServiceImpl implements PetService {
         LambdaQueryWrapper<Pet> wrapper = new LambdaQueryWrapper<Pet>()
                 .eq(!isStaff(), Pet::getOwnerId, ownerId)
                 .eq(StringUtils.hasText(request.getSpecies()), Pet::getSpecies, request.getSpecies())
-                .like(StringUtils.hasText(request.getKeyword()), Pet::getName, request.getKeyword())
                 .orderByDesc(Pet::getId);
+
+        // 关键字：主人查宠物名即可；工作人员可同时按宠物名/主人姓名/主人账号检索
+        if (StringUtils.hasText(request.getKeyword())) {
+            String kw = request.getKeyword();
+            if (isStaff()) {
+                List<Long> matchedOwnerIds = userMapper.selectList(
+                        new LambdaQueryWrapper<User>()
+                                .select(User::getId)
+                                .and(w -> w.like(User::getRealName, kw).or().like(User::getUsername, kw)))
+                        .stream().map(User::getId).toList();
+                wrapper.and(w -> {
+                    w.like(Pet::getName, kw);
+                    if (!matchedOwnerIds.isEmpty()) {
+                        w.or().in(Pet::getOwnerId, matchedOwnerIds);
+                    }
+                });
+            } else {
+                wrapper.like(Pet::getName, kw);
+            }
+        }
+
+        // 按医生筛选：只返回该医生治疗过（有病历）的宠物
+        if (request.getVetId() != null) {
+            List<Long> treatedPetIds = medicalRecordMapper.selectList(
+                    new LambdaQueryWrapper<MedicalRecord>()
+                            .select(MedicalRecord::getPetId)
+                            .eq(MedicalRecord::getVetId, request.getVetId()))
+                    .stream().map(MedicalRecord::getPetId).distinct().toList();
+            if (treatedPetIds.isEmpty()) {
+                return new Page<>(request.getPageNum(), request.getPageSize());
+            }
+            wrapper.in(Pet::getId, treatedPetIds);
+        }
 
         IPage<Pet> page = petMapper.selectPage(
                 new Page<>(request.getPageNum(), request.getPageSize()), wrapper);

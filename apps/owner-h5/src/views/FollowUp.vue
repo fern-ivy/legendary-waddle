@@ -32,8 +32,8 @@
         </div>
 
         <div class="plan-meta">
-          <span>🐾 {{ petName(p.petId) }}</span>
-          <span>🩺 {{ vetName(p.vetId) }}</span>
+          <span>🐾 {{ p.petName || petName(p.petId) }}</span>
+          <span>🩺 {{ p.vetName || vetName(p.vetId) }}</span>
           <span class="date">📆 {{ p.plannedDate }}</span>
         </div>
 

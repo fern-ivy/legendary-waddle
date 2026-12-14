@@ -14,7 +14,11 @@ public class FollowUpVO {
     private Long id;
     private Long recordId;
     private Long petId;
+    /** 宠物名（展示用，服务端填充） */
+    private String petName;
     private Long vetId;
+    /** 医生名（展示用，服务端填充） */
+    private String vetName;
     private String type;
     private String title;
     private String content;

@@ -9,6 +9,7 @@
         <router-link to="/home">🏠 首页概览</router-link>
         <router-link to="/analytics">📊 运营总览</router-link>
         <router-link to="/patients">🩺 待接诊</router-link>
+        <router-link to="/pets">🐾 宠物管理</router-link>
         <router-link to="/doctors">👨‍⚕️ 医生管理</router-link>
         <router-link to="/records">📁 电子病历</router-link>
         <router-link to="/drugs">💊 药品登记</router-link>

@@ -7,7 +7,7 @@
 
     <div class="toolbar">
       <el-select v-model="filterVetId" placeholder="按医生筛选（全部）" clearable filterable
-        style="width: 220px" @change="fetchRecords">
+        style="width: 220px" @change="onFilterChange">
         <el-option v-for="v in vets" :key="v.id" :label="v.realName" :value="v.id" />
       </el-select>
     </div>
@@ -32,6 +32,11 @@
         </template>
       </el-table-column>
     </el-table>
+
+    <div class="pager" v-if="total > query.pageSize">
+      <el-pagination background layout="prev, pager, next, total" :total="total"
+        :page-size="query.pageSize" :current-page="query.pageNum" @current-change="onPageChange" />
+    </div>
 
     <el-empty v-if="!loading && recordList.length === 0" description="暂无病历记录" />
 
@@ -64,7 +69,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { http } from '@petclinic/shared'
 
@@ -73,6 +78,8 @@ const detailLoading = ref(false)
 const showDetail = ref(false)
 const currentRecord = ref<any>({})
 const recordList = ref<any[]>([])
+const total = ref(0)
+const query = reactive({ pageNum: 1, pageSize: 10 })
 const filterVetId = ref<number | null>(null)
 const vets = ref<any[]>([])
 
@@ -84,12 +91,13 @@ const formatTime = (t: string) => {
 const fetchRecords = async () => {
   loading.value = true
   try {
-    // 医院视角：查看全部病例，可按医生筛选
-    const params: any = { pageNum: 1, pageSize: 100 }
+    // 医院视角：查看全部病例，可按医生筛选，每页 10 条
+    const params: any = { pageNum: query.pageNum, pageSize: query.pageSize }
     if (filterVetId.value != null) params.vetId = filterVetId.value
 
     const res: any = await http.get('/record/records', { params })
     const records = res?.data?.records || res?.records || []
+    total.value = Number(res?.data?.total ?? res?.total ?? 0)
 
     // join 宠物名
     const list = await Promise.all(records.map(async (r: any) => {
@@ -107,6 +115,16 @@ const fetchRecords = async () => {
   } finally {
     loading.value = false
   }
+}
+
+const onPageChange = (p: number) => {
+  query.pageNum = p
+  fetchRecords()
+}
+
+const onFilterChange = () => {
+  query.pageNum = 1
+  fetchRecords()
 }
 
 const fetchVets = async () => {
@@ -196,6 +214,7 @@ onMounted(() => {
 .header h2 { margin: 0 0 5px 0; color: #303133; }
 .header p { color: #909399; font-size: 13px; }
 .toolbar { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; }
+.pager { margin-top: 16px; display: flex; justify-content: flex-end; }
 .record-detail p { line-height: 1.8; color: #606266; margin: 6px 0; }
 .rx-list { margin-top: 10px; color: #606266; }
 .rx-row { padding: 6px 10px; background: #f5f7fa; border-radius: 4px; margin: 6px 0; font-size: 13px; }

@@ -10,6 +10,8 @@ import com.petclinic.common.tenant.TenantUser;
 import com.petclinic.pet.dto.PetOwnerVO;
 import com.petclinic.pet.service.PetService;
 import com.petclinic.pharmacy.dto.StockChangeRequest;
+import com.petclinic.pharmacy.entity.Drug;
+import com.petclinic.pharmacy.mapper.DrugMapper;
 import com.petclinic.pharmacy.service.PharmacyService;
 import com.petclinic.record.crypto.AesGcmCipher;
 import com.petclinic.record.dto.MedicalRecordCreateRequest;
@@ -59,6 +61,7 @@ public class MedicalRecordServiceImpl implements MedicalRecordService {
     private final AesGcmCipher aesGcmCipher;
     private final PetService petService;
     private final PharmacyService pharmacyService;
+    private final DrugMapper drugMapper;
 
     @Value("${petclinic.crypto.key-version:1}")
     private Integer keyVersion;
@@ -232,7 +235,17 @@ public class MedicalRecordServiceImpl implements MedicalRecordService {
             Prescription p = new Prescription();
             p.setRecordId(recordId);
             p.setDrugId(item.getDrugId());
-            p.setDrugName(item.getDrugName());
+            // 关联了药品 ID 时，以药品表中的名称为准，避免前端传空名/错名
+            if (item.getDrugId() != null) {
+                Drug drug = drugMapper.selectById(item.getDrugId());
+                if (drug != null) {
+                    p.setDrugName(drug.getDrugName());
+                } else {
+                    p.setDrugName(item.getDrugName());
+                }
+            } else {
+                p.setDrugName(item.getDrugName());
+            }
             p.setDosage(item.getDosage());
             p.setUsage(item.getUsage());
             p.setQuantity(item.getQuantity());

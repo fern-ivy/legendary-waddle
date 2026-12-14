@@ -17,6 +17,9 @@ public class PetQueryRequest {
     /** 物种过滤：犬/猫/其他，可为空 */
     private String species;
 
-    /** 宠物名关键字，模糊匹配 */
+    /** 宠物名关键字，模糊匹配（工作人员查询时同时匹配宠物名与主人姓名/账号） */
     private String keyword;
+
+    /** 按医生筛选：只返回该医生治疗过（有病历）的宠物 */
+    private Long vetId;
 }

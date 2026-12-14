@@ -14,7 +14,7 @@
     <!-- 选择宠物 -->
     <div class="pet-select-bar">
       <span class="label">就诊宠物：</span>
-      <el-select v-model="selectedPetId" placeholder="请选择宠物" style="width: 240px" @change="fetchRecords">
+      <el-select v-model="selectedPetId" placeholder="请选择宠物" style="width: 240px" @change="onPetChange">
         <el-option v-for="p in pets" :key="p.id" :label="`${p.name}（${p.species}）`" :value="p.id" />
       </el-select>
     </div>
@@ -29,8 +29,10 @@
             <span class="doctor">{{ vetName(rec.vetId) }}</span>
             <span class="time">{{ fmtTime(rec.createdAt) }}</span>
           </div>
-          <el-tag size="small" type="success" effect="plain">已归档</el-tag>
-          <el-button size="small" type="primary" plain @click="exportRecord(rec)">导出病历</el-button>
+          <div class="record-ops">
+            <el-tag size="small" type="success" effect="plain">已归档</el-tag>
+            <el-button size="small" type="primary" plain @click="exportRecord(rec)">导出病历</el-button>
+          </div>
         </div>
 
         <div class="record-body">
@@ -59,6 +61,11 @@
         </div>
       </el-card>
     </div>
+
+    <div class="pager" v-if="recordTotal > RECORD_PAGE_SIZE">
+      <el-pagination background layout="prev, pager, next, total" :total="recordTotal"
+        :page-size="RECORD_PAGE_SIZE" :current-page="recordPage" @current-change="onRecordPageChange" />
+    </div>
   </div>
 </template>
 
@@ -72,6 +79,9 @@ const route = useRoute()
 const pets = ref<any[]>([])
 const selectedPetId = ref<number | null>(null)
 const records = ref<any[]>([])
+const recordTotal = ref(0)
+const recordPage = ref(1)
+const RECORD_PAGE_SIZE = 10
 const loading = ref(false)
 const vetMap = ref<Record<number, any>>({})
 
@@ -115,20 +125,33 @@ const fetchRecords = async () => {
   loading.value = true
   try {
     const res: any = await http.get('/record/records', {
-      params: { petId: selectedPetId.value, pageNum: 1, pageSize: 50 },
+      params: { petId: selectedPetId.value, pageNum: recordPage.value, pageSize: RECORD_PAGE_SIZE },
     })
     if (res.code === 0) {
       records.value = res.data?.records || []
+      recordTotal.value = Number(res.data?.total ?? 0)
     } else {
       ElMessage.error(res.message || '病历加载失败')
       records.value = []
+      recordTotal.value = 0
     }
   } catch (e) {
     ElMessage.error('病历加载失败，后端服务未启动')
     records.value = []
+    recordTotal.value = 0
   } finally {
     loading.value = false
   }
+}
+
+const onRecordPageChange = (p: number) => {
+  recordPage.value = p
+  fetchRecords()
+}
+
+const onPetChange = () => {
+  recordPage.value = 1
+  fetchRecords()
 }
 
 const vetName = (vetId: number) => vetMap.value[vetId]?.realName || `医生 #${vetId}`
@@ -197,6 +220,8 @@ onMounted(() => {
 .record-card { border-radius: 12px; border-left: 4px solid #2b7cff; }
 
 .record-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px dashed #ebeef5; }
+.record-ops { display: flex; align-items: center; gap: 10px; }
+.pager { margin-top: 20px; display: flex; justify-content: flex-end; }
 .record-title { display: flex; align-items: center; gap: 12px; }
 .doctor { font-size: 17px; font-weight: 600; color: #303133; }
 .time { font-size: 13px; color: #909399; }
