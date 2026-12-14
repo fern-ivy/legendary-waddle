@@ -6,6 +6,7 @@ export default defineConfig(({ command }) => ({
   base: command === 'build' ? '/vet/' : '/',
   plugins: [vue()],
   server: {
+    host: '0.0.0.0',
     port: 5174,
     proxy: {
       '/api': {

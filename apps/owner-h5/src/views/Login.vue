@@ -2,7 +2,7 @@
   <div class="login-container">
     <div class="login-box">
       <div class="login-header">
-        <h2>🐾 它它医生</h2>
+        <h2>🐾 爱宠云</h2>
         <p>欢迎回来，请登录您的账号</p>
       </div>
 
@@ -96,6 +96,8 @@ import { useAuthStore } from '../stores/auth'
 import { ElMessage } from 'element-plus'
 import { User, Lock, Key } from '@element-plus/icons-vue'
 import type { FormInstance, FormRules } from 'element-plus'
+// 引入封装好的 Axios 实例
+import http from '../../../../packages/shared/src/http'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -141,7 +143,7 @@ const refreshCaptcha = () => {
   captchaCode.value = code
 }
 
-// 核心登录逻辑
+// 核心登录逻辑（对接真实后端）
 const handleLogin = async () => {
   if (!formRef.value) return
   
@@ -158,26 +160,16 @@ const handleLogin = async () => {
     loading.value = true
 
     try {
-      // 发送真实请求到后端（走 vite 代理 /api → 网关 9000）
-      const res = await fetch('/api/user/auth/login', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Tenant-ID': 't001'
-        },
-        body: JSON.stringify({
-          username: loginForm.account,
-          password: loginForm.password
-        })
+      // 发送真实请求到后端网关 (走 vite 代理)
+      const res: any = await http.post('/user/auth/login', {
+        username: loginForm.account,
+        password: loginForm.password
       })
 
-      const data = await res.json()
-      loading.value = false
-
-      // 后端统一返回 { code, message, data }，code === 0 才算成功
-      if (data.code !== 0) {
+      // 校验业务状态码 (约定 code === 0 成功)
+      if (res.code !== 0) {
         errorCount.value++
-        ElMessage.error(data.message || '登录失败')
+        ElMessage.error(res.message || '登录失败')
         if (errorCount.value >= 3) {
           showCaptcha.value = true
           refreshCaptcha()
@@ -186,48 +178,40 @@ const handleLogin = async () => {
         return
       }
 
-      // 主人身份：仅允许 OWNER 角色登录
-      const user = data.data.user
+      // 主人身份：仅允许 OWNER 角色登录（axios 拦截器已解包一层，取 res.data）
+      const user = res.data.user
       if (!user || user.role !== 'OWNER') {
         ElMessage.error('该账号不是宠物主人账号，无法登录主人端')
         return
       }
 
-      // 登录成功，token 在 data.data.token
-      authStore.setLoginInfo(data.data.token, 't001', loginForm.account)
+      // 登录成功，token 在 res.data.token
+      authStore.setLoginInfo(res.data.token, 't001', loginForm.account)
       ElMessage.success('登录成功')
       router.push('/home')
       
-    } catch (err) {
+    } catch (err: any) {
+      // 捕获网络错误或后端 500 错误
+      ElMessage.error(err.response?.data?.message || '后端服务未启动或网络错误')
+    } finally {
       loading.value = false
-      ElMessage.error('后端服务未启动或网络错误')
     }
   })
 }
 
-// 注册逻辑
+// 注册逻辑（对接真实后端）
 const handleRegister = async () => {
   if (!registerForm.account || !registerForm.password) {
     return ElMessage.warning('请填写账号和密码')
   }
   
   try {
-    // 发送真实请求到后端（走 vite 代理 /api → 网关 9000）
-    const res = await fetch('/api/user/auth/register', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Tenant-ID': 't001'
-      },
-      body: JSON.stringify({
-        username: registerForm.account,
-        password: registerForm.password
-      })
+    const res: any = await http.post('/user/auth/register', {
+      username: registerForm.account,
+      password: registerForm.password
     })
 
-    const data = await res.json()
-    // 后端统一返回 { code, message, data }，code === 0 才算成功
-    if (data.code !== 0) return ElMessage.error(data.message || '注册失败')
+    if (res.code !== 0) return ElMessage.error(res.message || '注册失败')
 
     ElMessage.success('注册成功，请使用新账号登录')
     showRegister.value = false
