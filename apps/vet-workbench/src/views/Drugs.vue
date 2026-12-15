@@ -284,7 +284,9 @@ onMounted(fetchList)
 </script>
 
 <style scoped>
-.drugs-page { padding: 20px; background: #fff; border-radius: 8px; margin: 20px; }
+.drugs-page { padding: 20px; background: #fff; border-radius: 8px; height: 100%; box-sizing: border-box; display: flex; flex-direction: column; }
+.drugs-page :deep(.el-collapse) { flex: 1; min-height: 0; overflow-y: auto; }
+.drugs-page :deep(.el-empty) { flex: 1; }
 .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
 .header h2 { margin: 0; color: #303133; }
 .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }

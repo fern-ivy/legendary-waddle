@@ -160,7 +160,7 @@ onMounted(() => {
 .filter-bar { margin-bottom: 20px; }
 
 .plan-list { display: flex; flex-direction: column; gap: 16px; min-height: 200px; }
-.plan-card { border-radius: 12px; border-left: 4px solid #2b7cff; }
+.plan-card { border-radius: 12px; border-left: 4px solid #2E86C1; }
 .plan-card.done { opacity: 0.65; border-left-color: #67c23a; }
 
 .plan-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
@@ -171,7 +171,7 @@ onMounted(() => {
 .plan-meta { display: flex; gap: 20px; color: #606266; font-size: 13px; margin-bottom: 10px; }
 .plan-meta .date { color: #e6a23c; font-weight: 500; }
 
-.plan-content { font-size: 14px; color: #606266; line-height: 1.7; background: #f5f7fa; border-radius: 6px; padding: 10px 12px; }
+.plan-content { font-size: 14px; color: #606266; line-height: 1.7; background: #E8F8F2; border-radius: 6px; padding: 10px 12px; }
 
 .plan-actions { margin-top: 12px; display: flex; justify-content: flex-end; }
 </style>

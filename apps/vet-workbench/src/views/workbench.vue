@@ -377,7 +377,7 @@ onMounted(loadContext)
 </script>
 
 <style scoped>
-.workbench { padding: 20px; background: #fff; border-radius: 8px; margin: 20px; max-width: 900px; }
+.workbench { padding: 20px; background: #fff; border-radius: 8px; height: 100%; box-sizing: border-box; overflow-y: auto; }
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
 .page-header h1 { margin: 0; font-size: 20px; color: #333; }
 .pet-card { margin-bottom: 20px; border: 1px solid #ebeef5; }
@@ -392,11 +392,11 @@ onMounted(loadContext)
 .h-field { color: #606266; font-size: 13px; line-height: 1.9; }
 .h-label { color: #909399; }
 .h-rx { margin-top: 8px; }
-.h-rx-row { padding: 5px 10px; background: #f5f7fa; border-radius: 4px; margin: 5px 0; font-size: 13px; color: #606266; }
+.h-rx-row { padding: 5px 10px; background: #E8F8F2; border-radius: 4px; margin: 5px 0; font-size: 13px; color: #606266; }
 .form-card { border: 1px solid #ebeef5; }
 .card-title { font-weight: 600; color: #303133; }
 .rx-item { display: flex; gap: 10px; margin-bottom: 10px; align-items: center; }
-.followup-block { background: #f8fafc; border: 1px dashed #dcdfe6; border-radius: 6px; padding: 14px; }
+.followup-block { background: #E8F8F2; border: 1px dashed #dcdfe6; border-radius: 6px; padding: 14px; }
 .followup-row { display: flex; gap: 12px; margin-top: 12px; }
 .form-actions { margin-top: 24px; }
 </style>

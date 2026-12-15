@@ -4,7 +4,7 @@
     <aside class="sidebar">
       <div class="logo">
         <h2>🐾 爱宠云</h2>
-        <p>主人工作台</p>
+        <p>宠物监护人</p>
       </div>
       
       <nav class="menu">
@@ -57,14 +57,14 @@ const logout = () => {
 .layout {
   display: flex;
   height: 100vh;
-  background: #f5f7fa;
+  background: #E8F8F2;
   font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', sans-serif;
 }
 
 /* 左侧菜单 */
 .sidebar {
   width: 240px;
-  background: #ffffff;
+  background: #E8F8F2;
   border-right: 1px solid #ebeef5;
   display: flex;
   flex-direction: column;
@@ -75,7 +75,7 @@ const logout = () => {
   text-align: center;
   border-bottom: 1px solid #ebeef5;
 }
-.logo h2 { color: #2b7cff; margin: 0 0 5px 0; font-size: 22px; }
+.logo h2 { color: #2E86C1; margin: 0 0 5px 0; font-size: 22px; }
 .logo p { color: #909399; margin: 0; font-size: 13px; }
 
 .menu {
@@ -93,13 +93,18 @@ const logout = () => {
   border-radius: 8px;
   font-size: 15px;
   transition: all 0.3s;
+  background-color: transparent;
+  background-image: url('../assets/paw-pattern-soft.svg');
+  background-repeat: no-repeat;
+  background-position: right center;
+  background-size: 320px auto;
 }
 .menu a:hover {
-  background: #f0f7ff;
-  color: #2b7cff;
+  background-color: #E8F8F2;
+  color: #2E86C1;
 }
 .menu a.router-link-active {
-  background: #2b7cff;
+  background-color: #2E86C1;
   color: white;
   font-weight: bold;
 }
@@ -120,7 +125,7 @@ const logout = () => {
 
 .content-header {
   height: 60px;
-  background: #ffffff;
+  background: #E8F8F2;
   display: flex;
   align-items: center;
   padding: 0 30px;
@@ -132,6 +137,7 @@ const logout = () => {
 .content-body {
   flex: 1;
   overflow-y: auto;
-  /* 内部页面我们自己写样式，这里去掉默认 padding，让 PetProfile 自己撑开 */
+  /* 淡淡爪印铺底，内部页面透明背景即可透出来 */
+  background: url('../assets/paw-pattern-soft.svg') center / cover no-repeat;
 }
 </style>

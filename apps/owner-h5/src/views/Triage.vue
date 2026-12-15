@@ -198,7 +198,7 @@ onMounted(fetchVets)
   flex: 1;
   padding: 25px;
   overflow-y: auto;
-  background: #f9fbfc;
+  background: #E8F8F2;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -217,7 +217,7 @@ onMounted(fetchVets)
 .avatar {
   width: 40px;
   height: 40px;
-  background: #eef5ff;
+  background: #E8F8F2;
   border-radius: 50%;
   display: flex;
   justify-content: center;
@@ -243,7 +243,7 @@ onMounted(fetchVets)
 }
 
 .chat-message.user .bubble {
-  background: #2b7cff;
+  background: #2E86C1;
   color: #fff;
   border-top-right-radius: 4px;
 }

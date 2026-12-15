@@ -1,7 +1,9 @@
 <template>
   <div class="home-welcome">
-    <h1>🏥 {{ hospitalName || '医院' }} · 概览</h1>
-    <p>查看本院医生、病例与排班情况</p>
+    <div class="welcome-heading">
+      <h1>🏥 {{ hospitalName || '医院' }} · 概览</h1>
+      <p>查看本院医生、病例与排班情况</p>
+    </div>
     <div class="stats">
       <div class="stat-card">
         <h3>医生总数</h3>
@@ -56,13 +58,14 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.home-welcome { padding: 40px; }
-h1 { color: #303133; margin-bottom: 10px; }
-p { color: #909399; margin-bottom: 30px; }
+.home-welcome { padding: 40px; min-height: 100%; }
+.welcome-heading { margin-bottom: 32px; text-align: center; }
+h1 { color: #303133; margin: 0 0 8px 0; font-size: 44px; line-height: 1.4; }
+.welcome-heading p { color: #909399; margin: 0; font-size: 20px; line-height: 1.5; }
 .stats { display: flex; gap: 20px; flex-wrap: wrap; }
 .stat-card { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 12px 0 rgba(0,0,0,0.05); flex: 1; min-width: 160px; }
 .stat-card h3 { color: #606266; font-size: 14px; margin-bottom: 15px; font-weight: normal; }
-.num { font-size: 32px; font-weight: bold; color: #409eff; margin: 0; }
+.num { font-size: 32px; font-weight: bold; color: #2E86C1; margin: 0; }
 .num span { font-size: 14px; font-weight: normal; color: #909399; }
 .quick-actions { margin-top: 30px; }
 </style>

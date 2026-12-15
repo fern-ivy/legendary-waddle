@@ -19,42 +19,46 @@
       <el-button @click="onReset">重置</el-button>
     </div>
 
-    <el-table :data="list" style="width: 100%" stripe border v-loading="loading">
-      <el-table-column label="宠物" width="140">
-        <template #default="scope">
-          <span class="pet-name">{{ scope.row.name }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column prop="species" label="物种" width="80" />
-      <el-table-column prop="breed" label="品种" width="120">
-        <template #default="scope">{{ scope.row.breed || '—' }}</template>
-      </el-table-column>
-      <el-table-column label="性别" width="70">
-        <template #default="scope">
-          <el-tag size="small" :type="scope.row.gender === 'M' ? 'primary' : 'danger'" effect="plain">
-            {{ scope.row.gender === 'M' ? '公' : '母' }}
-          </el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="年龄" width="90">
-        <template #default="scope">{{ ageText(scope.row.birthDate) }}</template>
-      </el-table-column>
-      <el-table-column prop="weightKg" label="体重(kg)" width="90">
-        <template #default="scope">{{ scope.row.weightKg ?? '—' }}</template>
-      </el-table-column>
-      <el-table-column prop="ownerName" label="主人" width="120" />
-      <el-table-column label="操作" width="130">
-        <template #default="scope">
-          <el-button type="primary" size="small" @click="openRecords(scope.row)">
-            查看病历
-          </el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <div class="table-wrap" ref="wrapRef">
+      <el-table :data="list" style="width: 100%" stripe border v-loading="loading"
+        :row-style="{ height: rowHeight + 'px' }"
+        :cell-style="{ padding: '0 12px' }">
+        <el-table-column label="宠物" min-width="140">
+          <template #default="scope">
+            <span class="pet-name">{{ scope.row.name }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="species" label="物种" min-width="80" />
+        <el-table-column prop="breed" label="品种" min-width="120">
+          <template #default="scope">{{ scope.row.breed || '—' }}</template>
+        </el-table-column>
+        <el-table-column label="性别" min-width="70">
+          <template #default="scope">
+            <el-tag size="small" :type="scope.row.gender === 'M' ? 'primary' : 'danger'" effect="plain">
+              {{ scope.row.gender === 'M' ? '公' : '母' }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="年龄" min-width="90">
+          <template #default="scope">{{ ageText(scope.row.birthDate) }}</template>
+        </el-table-column>
+        <el-table-column prop="weightKg" label="体重(kg)" min-width="90">
+          <template #default="scope">{{ scope.row.weightKg ?? '—' }}</template>
+        </el-table-column>
+        <el-table-column prop="ownerName" label="主人" min-width="120" />
+        <el-table-column label="操作" min-width="130">
+          <template #default="scope">
+            <el-button type="primary" size="small" @click="openRecords(scope.row)">
+              查看病历
+            </el-button>
+          </template>
+        </el-table-column>
+      </el-table>
 
-    <div class="pager">
-      <el-pagination background layout="prev, pager, next, total" :total="total"
-        :page-size="query.pageSize" :current-page="query.pageNum" @current-change="onPageChange" />
+      <div class="pager">
+        <el-pagination background layout="prev, pager, next, total" :total="total"
+          :page-size="query.pageSize" :current-page="query.pageNum" @current-change="onPageChange" />
+      </div>
     </div>
 
     <!-- 宠物过往病历抽屉 -->
@@ -93,13 +97,17 @@
 import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { http } from '@petclinic/shared'
+import { useRowFill } from '../composables/useRowFill'
 
 const route = useRoute()
 
+const wrapRef = ref<HTMLElement | null>(null)
 const list = ref<any[]>([])
 const total = ref(0)
 const loading = ref(false)
 const vets = ref<any[]>([])
+
+const { rowHeight } = useRowFill(list, wrapRef)
 
 const query = ref({
   pageNum: 1, pageSize: 10, keyword: '',
@@ -242,17 +250,20 @@ const ageText = (birth?: string) => {
 </script>
 
 <style scoped>
-.pet-manage-page { padding: 20px; }
+.pet-manage-page { padding: 20px; height: 100%; box-sizing: border-box; display: flex; flex-direction: column; }
 .header h2 { margin: 0 0 6px 0; color: #303133; }
 .header p { margin: 0 0 16px 0; color: #909399; font-size: 13px; }
 .toolbar { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; }
+.table-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; background: #fff; border: 1px solid #ebeef5; border-radius: 8px; overflow: hidden; }
+.table-wrap :deep(.el-table) { flex-shrink: 0; }
 .pet-name { font-weight: bold; color: #303133; }
-.pager { margin-top: 16px; display: flex; justify-content: flex-end; }
+.pager { padding: 0 0 16px 0; display: flex; justify-content: flex-end; }
+.table-wrap .pager { margin-top: auto; padding: 16px; border-top: 1px solid #ebeef5; background: #fff; }
 
 .rec-summary { color: #909399; font-size: 13px; margin-bottom: 12px; }
 .record-card {
   border: 1px solid #ebeef5; border-radius: 8px; padding: 14px 16px;
-  margin-bottom: 12px; background: #fafbfc;
+  margin-bottom: 12px; background: #E8F8F2;
 }
 .record-head { display: flex; gap: 18px; margin-bottom: 10px; font-size: 13px; color: #606266; }
 .rec-vet { font-weight: bold; }

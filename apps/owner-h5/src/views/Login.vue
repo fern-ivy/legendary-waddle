@@ -244,7 +244,7 @@ const handleForgotPwd = () => {
 
 .login-box { 
   width: 420px; 
-  background: #ffffff; 
+  background: #E8F8F2; 
   padding: 40px; 
   border-radius: 16px; 
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08); 
@@ -256,7 +256,7 @@ const handleForgotPwd = () => {
 }
 .login-header h2 {
   font-size: 28px;
-  color: #2b7cff;
+  color: #2E86C1;
   margin-bottom: 8px;
 }
 .login-header p {
@@ -273,8 +273,8 @@ const handleForgotPwd = () => {
 .captcha-img {
   width: 110px;
   height: 40px;
-  background: #f0f2f5;
-  color: #2b7cff;
+  background: #E8F8F2;
+  color: #2E86C1;
   font-size: 22px;
   font-weight: bold;
   font-family: 'Courier New', Courier, monospace;
@@ -301,8 +301,8 @@ const handleForgotPwd = () => {
   font-size: 16px;
   font-weight: bold;
   letter-spacing: 1px;
-  background-color: #2b7cff;
-  border-color: #2b7cff;
+  background-color: #2E86C1;
+  border-color: #2E86C1;
 }
 
 .register-tip {
@@ -320,7 +320,7 @@ const handleForgotPwd = () => {
   padding: 8px 12px;
   background: #f4f4f5;
   border-radius: 4px;
-  border-left: 3px solid #2b7cff;
+  border-left: 3px solid #2E86C1;
 }
 
 .forgot-tip {

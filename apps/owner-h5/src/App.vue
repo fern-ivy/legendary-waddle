@@ -49,7 +49,7 @@ const handleBook = async () => {
 .booking-page { padding: 20px; font-family: sans-serif; }
 .doctor-card { border: 1px solid #ccc; padding: 20px; border-radius: 8px; width: 300px; margin-top: 20px;}
 .stock { color: #e6a23c; font-weight: bold; }
-.book-btn { background: #409eff; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; width: 100%; margin-top: 10px;}
+.book-btn { background: #2E86C1; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; width: 100%; margin-top: 10px;}
 .book-btn:disabled { background: #a0cfff; cursor: not-allowed; }
 </style> -->
 

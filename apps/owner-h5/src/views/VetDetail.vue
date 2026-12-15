@@ -105,19 +105,19 @@ onMounted(fetchDetail)
 
 .vet-hero {
   display: flex; align-items: center; gap: 24px;
-  background: linear-gradient(135deg, #ffffff 0%, #f0f7ff 100%);
-  border: 1px solid #e6f0ff; border-radius: 16px;
+  background: linear-gradient(135deg, #ffffff 0%, #E8F8F2 100%);
+  border: 1px solid #E8F8F2; border-radius: 16px;
   padding: 30px; margin-bottom: 24px;
 }
 .avatar {
   width: 90px; height: 90px; border-radius: 50%;
-  background: #eef5ff; color: #2b7cff;
+  background: #E8F8F2; color: #2E86C1;
   display: flex; justify-content: center; align-items: center;
   font-size: 42px; font-weight: bold; flex-shrink: 0;
 }
 .hero-info { flex: 1; }
 .hero-info h1 { margin: 0 0 6px 0; font-size: 28px; color: #303133; }
-.title { margin: 0 0 12px 0; color: #2b7cff; font-size: 15px; }
+.title { margin: 0 0 12px 0; color: #2E86C1; font-size: 15px; }
 .tags { display: flex; gap: 8px; flex-wrap: wrap; }
 .spec-tag { margin: 0; }
 .hero-actions { flex-shrink: 0; }

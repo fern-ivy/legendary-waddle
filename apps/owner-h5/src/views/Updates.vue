@@ -75,7 +75,7 @@ const updateLogs = ref([
 <style scoped>
 .updates-page {
   min-height: 100vh;
-  background: #f9fbfc;
+  background: #E8F8F2;
   padding: 60px 20px;
   display: flex;
   flex-direction: column;
@@ -103,7 +103,7 @@ const updateLogs = ref([
 .timeline-container {
   width: 100%;
   max-width: 800px;
-  background: #fff;
+  background: #F2F8FF;
   padding: 40px;
   border-radius: 16px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04);
@@ -117,7 +117,7 @@ const updateLogs = ref([
 }
 .card-header h2 {
   font-size: 18px;
-  color: #2b7cff;
+  color: #2E86C1;
   margin: 0;
 }
 

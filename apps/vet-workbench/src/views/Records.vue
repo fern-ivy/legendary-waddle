@@ -17,30 +17,34 @@
       </el-select>
     </div>
 
-    <el-table :data="recordList" style="width: 100%" stripe border v-loading="loading">
-      <el-table-column prop="petName" label="宠物" width="120" />
-      <el-table-column prop="diagnosis" label="诊断结果" />
-      <el-table-column prop="createdAt" label="就诊时间" width="180" />
-      <el-table-column label="状态" width="100">
-        <template #default>
-          <el-tag type="success" effect="plain">已归档</el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" width="200">
-        <template #default="scope">
-          <el-button type="primary" size="small" @click="viewRecord(scope.row)">
-            查看详情
-          </el-button>
-          <el-button type="success" size="small" plain @click="exportRecord(scope.row)">
-            导出
-          </el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <div class="table-wrap" ref="wrapRef">
+      <el-table :data="recordList" style="width: 100%" stripe border v-loading="loading"
+        :row-style="{ height: rowHeight + 'px' }"
+        :cell-style="{ padding: '0 12px' }">
+        <el-table-column prop="petName" label="宠物" width="120" />
+        <el-table-column prop="diagnosis" label="诊断结果" />
+        <el-table-column prop="createdAt" label="就诊时间" width="180" />
+        <el-table-column label="状态" width="100">
+          <template #default>
+            <el-tag type="success" effect="plain">已归档</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="200">
+          <template #default="scope">
+            <el-button type="primary" size="small" @click="viewRecord(scope.row)">
+              查看详情
+            </el-button>
+            <el-button type="success" size="small" plain @click="exportRecord(scope.row)">
+              导出
+            </el-button>
+          </template>
+        </el-table-column>
+      </el-table>
 
-    <div class="pager" v-if="total > query.pageSize">
-      <el-pagination background layout="prev, pager, next, total" :total="total"
-        :page-size="query.pageSize" :current-page="query.pageNum" @current-change="onPageChange" />
+      <div class="pager" v-if="total > query.pageSize">
+        <el-pagination background layout="prev, pager, next, total" :total="total"
+          :page-size="query.pageSize" :current-page="query.pageNum" @current-change="onPageChange" />
+      </div>
     </div>
 
     <el-empty v-if="!loading && recordList.length === 0" description="暂无病历记录" />
@@ -78,6 +82,9 @@ import { onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { http } from '@petclinic/shared'
+import { useRowFill } from '../composables/useRowFill'
+
+const wrapRef = ref<HTMLElement | null>(null)
 
 const loading = ref(false)
 const detailLoading = ref(false)
@@ -90,6 +97,8 @@ const filterVetId = ref<number | null>(null)
 const filterFollowUp = ref<boolean | null>(null)
 const route = useRoute()
 const vets = ref<any[]>([])
+
+const { rowHeight } = useRowFill(recordList, wrapRef)
 
 const formatTime = (t: string) => {
   if (!t) return '-'
@@ -174,7 +183,7 @@ const buildRecordHtml = (r: any) => {
   const items = r.prescriptionItems || []
   return `<html><head><meta charset="utf-8"><title>电子病历</title></head><body
     style="font-family:'Microsoft YaHei',sans-serif;max-width:700px;margin:30px auto;color:#303133;">
-    <h2 style="text-align:center;border-bottom:2px solid #2b7cff;padding-bottom:10px;">宠物医院 电子病历单</h2>
+    <h2 style="text-align:center;border-bottom:2px solid #2E86C1;padding-bottom:10px;">宠物医院 电子病历单</h2>
     <p><b>宠物：</b>${esc(r.petName)}</p>
     <p><b>就诊时间：</b>${esc(formatTime(r.createdAt))}</p>
     <p><b>主诉：</b>${esc(r.chiefComplaint)}</p>
@@ -182,7 +191,7 @@ const buildRecordHtml = (r: any) => {
     <p><b>处方备注：</b>${esc(r.prescription || '无')}</p>
     ${items.length ? `<p><b>处方明细：</b></p>
     <table border="1" cellspacing="0" style="border-collapse:collapse;width:100%;font-size:13px;">
-      <tr style="background:#eef5ff;"><th style="padding:6px;">药品</th><th style="padding:6px;">剂量</th><th style="padding:6px;">用法</th></tr>
+      <tr style="background:#E8F8F2;"><th style="padding:6px;">药品</th><th style="padding:6px;">剂量</th><th style="padding:6px;">用法</th></tr>
       ${items.map((it: any) => `<tr><td style="padding:6px;">${esc(it.drugName)}</td><td style="padding:6px;">${esc(it.dosage || '-')}</td><td style="padding:6px;">${esc(it.usage || '-')}</td></tr>`).join('')}
     </table>` : ''}
     <p style="margin-top:40px;color:#909399;font-size:12px;">本病历由系统导出，导出行为已被审计记录。</p>
@@ -224,14 +233,17 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.records-page { padding: 20px; background: #fff; border-radius: 8px; margin: 20px; }
+.records-page { padding: 20px; background: #fff; border-radius: 8px; height: 100%; box-sizing: border-box; display: flex; flex-direction: column; }
 .header { margin-bottom: 20px; }
 .header h2 { margin: 0 0 5px 0; color: #303133; }
 .header p { color: #909399; font-size: 13px; }
 .toolbar { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; }
-.pager { margin-top: 16px; display: flex; justify-content: flex-end; }
+.records-page .table-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.records-page :deep(.el-table) { flex-shrink: 0; }
+.pager { margin-top: auto; padding: 16px 0 0 0; display: flex; justify-content: flex-end; border-top: 1px solid #ebeef5; }
+.records-page :deep(.el-empty) { flex: 1; }
 .record-detail p { line-height: 1.8; color: #606266; margin: 6px 0; }
 .rx-list { margin-top: 10px; color: #606266; }
-.rx-row { padding: 6px 10px; background: #f5f7fa; border-radius: 4px; margin: 6px 0; font-size: 13px; }
+.rx-row { padding: 6px 10px; background: #E8F8F2; border-radius: 4px; margin: 6px 0; font-size: 13px; }
 .alert-box { margin-top: 20px; padding: 10px; background: #fdf6ec; color: #e6a23c; border-radius: 6px; font-size: 13px; }
 </style>

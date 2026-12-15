@@ -89,18 +89,18 @@ onMounted(fetchDoctors)
 .sub-title { color: #909399; font-size: 14px; margin: 0; }
 
 .doctor-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; min-height: 200px; }
-.doctor-card { border-radius: 12px; border-top: 4px solid #2b7cff; transition: all 0.3s; }
+.doctor-card { border-radius: 12px; border-top: 4px solid #2E86C1; transition: all 0.3s; }
 .doctor-card:hover { transform: translateY(-5px); }
 
 .doctor-header { display: flex; align-items: center; gap: 15px; margin-bottom: 18px; cursor: pointer; }
 .avatar {
   width: 64px; height: 64px; border-radius: 50%;
-  background: #eef5ff; color: #2b7cff;
+  background: #E8F8F2; color: #2E86C1;
   display: flex; justify-content: center; align-items: center;
   font-size: 28px; font-weight: bold; flex-shrink: 0;
 }
 .basic h2 { margin: 0 0 6px 0; font-size: 20px; color: #303133; }
-.title { font-size: 13px; color: #2b7cff; background: #eef5ff; padding: 2px 8px; border-radius: 4px; }
+.title { font-size: 13px; color: #2E86C1; background: #E8F8F2; padding: 2px 8px; border-radius: 4px; }
 
 .specialties { margin-bottom: 16px; min-height: 28px; cursor: pointer; }
 .spec-tag { margin-right: 6px; margin-bottom: 4px; }

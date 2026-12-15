@@ -251,10 +251,10 @@ const handleDelete = async (pet: any) => {
 .header h1 { font-size: 26px; color: #303133; margin: 0 0 5px 0; }
 .sub-title { color: #909399; font-size: 14px; margin: 0; }
 .pet-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
-.pet-card { border-radius: 12px; transition: all 0.3s; border-top: 4px solid #2b7cff; }
+.pet-card { border-radius: 12px; transition: all 0.3s; border-top: 4px solid #2E86C1; }
 .pet-card:hover { transform: translateY(-5px); }
 .pet-header { display: flex; align-items: center; gap: 15px; margin-bottom: 20px; border-bottom: 1px dashed #ebeef5; padding-bottom: 15px; }
-.pet-avatar { width: 60px; height: 60px; background: #eef5ff; color: #2b7cff; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 28px; font-weight: bold; overflow: hidden; }
+.pet-avatar { width: 60px; height: 60px; background: #E8F8F2; color: #2E86C1; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 28px; font-weight: bold; overflow: hidden; }
 .avatar-img { width: 100%; height: 100%; object-fit: cover; }
 .pet-basic h2 { margin: 0 0 5px 0; font-size: 20px; color: #303133; }
 .pet-basic p { margin: 0; color: #909399; font-size: 13px; }
@@ -264,11 +264,11 @@ const handleDelete = async (pet: any) => {
 .pet-info { cursor: pointer; }
 .pet-actions { display: flex; gap: 8px; justify-content: flex-end; }
 .alert-box { background: #fef0f0; color: #f56c6c; font-size: 13px; padding: 8px 12px; border-radius: 6px; border-left: 3px solid #f56c6c; }
-.section-title { font-size: 15px; font-weight: bold; color: #2b7cff; margin: 10px 0 15px 0; padding-left: 10px; border-left: 3px solid #2b7cff; }
+.section-title { font-size: 15px; font-weight: bold; color: #2E86C1; margin: 10px 0 15px 0; padding-left: 10px; border-left: 3px solid #2E86C1; }
 .avatar-edit-row { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
 .avatar-preview {
   width: 70px; height: 70px; border-radius: 50%;
-  background: #eef5ff; color: #2b7cff;
+  background: #E8F8F2; color: #2E86C1;
   display: flex; justify-content: center; align-items: center;
   font-size: 30px; font-weight: bold; overflow: hidden; cursor: pointer; flex-shrink: 0;
 }

@@ -246,7 +246,7 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.stock-page { padding: 20px; background: #fff; border-radius: 8px; margin: 20px; }
+.stock-page { padding: 20px; background: #fff; border-radius: 8px; height: 100%; box-sizing: border-box; display: flex; flex-direction: column; overflow-y: auto; }
 .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
 .header h2 { margin: 0; color: #303133; }
 .filter-bar { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }

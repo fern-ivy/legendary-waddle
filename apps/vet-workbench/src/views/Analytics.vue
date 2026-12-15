@@ -163,14 +163,14 @@ const renderCharts = () => {
     lineChart.setOption({
       tooltip: { trigger: 'axis' },
       grid: { left: 40, right: 20, top: 30, bottom: 30 },
-      xAxis: { type: 'category', data: days },
-      yAxis: { type: 'value', minInterval: 1 },
+      xAxis: { type: 'category', data: days, axisLabel: { show: false } },
+      yAxis: { type: 'value', minInterval: 1, axisLabel: { show: false } },
       series: [{
         data: values,
         type: 'line',
         smooth: true,
         areaStyle: { opacity: 0.2 },
-        itemStyle: { color: '#409eff' }
+        itemStyle: { color: '#2E86C1' }
       }]
     })
   }
@@ -209,15 +209,15 @@ onBeforeUnmount(() => {
 .last-update { color: #909399; font-size: 12px; }
 .stat-card h2.flash { animation: flash-num 1.2s ease; }
 @keyframes flash-num {
-  0% { color: #409eff; transform: scale(1.12); }
+  0% { color: #2E86C1; transform: scale(1.12); }
   100% { color: #303133; transform: scale(1); }
 }
 .stats-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; margin-bottom: 20px; }
 .stat-card { background: #fff; border: 1px solid #e4e7ed; padding: 20px; border-radius: 8px; position: relative; }
 .stat-card.clickable { cursor: pointer; transition: box-shadow .2s, transform .2s; }
-.stat-card.clickable:hover { box-shadow: 0 4px 14px rgba(64,158,255,.25); transform: translateY(-3px); border-color: #409eff; }
-.go-hint { position: absolute; right: 14px; top: 18px; font-size: 12px; color: #c0c4cc; opacity: 0; transition: opacity .2s; }
-.stat-card.clickable:hover .go-hint { opacity: 1; color: #409eff; }
+.stat-card.clickable:hover { box-shadow: 0 4px 14px rgba(46,134,193,.25); transform: translateY(-3px); border-color: #2E86C1; }
+.go-hint { position: absolute; right: 12px; bottom: 10px; top: auto; font-size: 12px; color: #c0c4cc; opacity: 0; transition: opacity .2s; }
+.stat-card.clickable:hover .go-hint { opacity: 1; color: #2E86C1; }
 .stat-card p { color: #909399; font-size: 14px; margin-bottom: 10px; }
 .stat-card h2 { color: #303133; font-size: 28px; margin: 0; }
 .stat-card h2 span { font-size: 14px; color: #909399; font-weight: normal; }

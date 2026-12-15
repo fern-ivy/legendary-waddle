@@ -42,6 +42,11 @@
     <div class="load-more">
       <el-button round @click="loadMore">加载更多资讯</el-button>
     </div>
+
+    <!-- 返回首页 -->
+    <div class="back-area">
+      <el-button round size="large" @click="$router.push('/marketing')">返回首页</el-button>
+    </div>
   </div>
 </template>
 
@@ -88,7 +93,7 @@ const loadMore = () => {
 <style scoped>
 .news-page {
   min-height: 100vh;
-  background: #f9fbfc;
+  background: #E8F8F2;
   padding: 60px 20px;
   display: flex;
   flex-direction: column;
@@ -110,7 +115,7 @@ const loadMore = () => {
 /* 左侧头条 */
 .featured-news {
   flex: 1;
-  background: #fff;
+  background: #F2F8FF;
   border-radius: 16px;
   overflow: hidden;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04);
@@ -121,7 +126,7 @@ const loadMore = () => {
 
 .featured-cover {
   height: 300px;
-  background: linear-gradient(135deg, #2b7cff 0%, #00d2ff 100%);
+  background: linear-gradient(135deg, #2E86C1 0%, #00d2ff 100%);
   position: relative;
   display: flex;
   justify-content: center;
@@ -154,7 +159,7 @@ const loadMore = () => {
 
 .news-item {
   display: flex;
-  background: #fff;
+  background: #F2F8FF;
   padding: 25px;
   border-radius: 12px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
@@ -162,7 +167,7 @@ const loadMore = () => {
   transition: all 0.3s;
 }
 .news-item:hover {
-  box-shadow: 0 8px 24px rgba(43, 124, 255, 0.08);
+  box-shadow: 0 8px 24px rgba(46, 134, 193, 0.08);
   transform: translateX(5px);
 }
 
@@ -176,13 +181,14 @@ const loadMore = () => {
   margin-right: 20px;
   padding-right: 20px;
 }
-.item-date .day { font-size: 28px; font-weight: bold; color: #2b7cff; line-height: 1; margin-bottom: 5px; }
+.item-date .day { font-size: 28px; font-weight: bold; color: #2E86C1; line-height: 1; margin-bottom: 5px; }
 .item-date .month { font-size: 13px; color: #909399; }
 
 .item-content { flex: 1; }
 .item-content h3 { font-size: 18px; color: #303133; margin-bottom: 10px; transition: color 0.3s; }
-.news-item:hover h3 { color: #2b7cff; }
+.news-item:hover h3 { color: #2E86C1; }
 .item-content p { color: #606266; font-size: 14px; line-height: 1.6; margin-bottom: 15px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
 .load-more { margin-top: 50px; }
+.back-area { margin-top: 50px; text-align: center; }
 </style>

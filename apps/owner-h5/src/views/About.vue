@@ -57,6 +57,11 @@
         立即注册体验
       </el-button>
     </div>
+
+    <!-- 返回首页 -->
+    <div class="back-area">
+      <el-button round size="large" @click="$router.push('/marketing')">返回首页</el-button>
+    </div>
   </div>
 </template>
 
@@ -67,7 +72,7 @@
 <style scoped>
 .about-page { 
   min-height: 100vh; 
-  background: #f9fbfc; 
+  background: #E8F8F2; 
   padding: 80px 20px; 
   display: flex; 
   flex-direction: column; 
@@ -91,18 +96,18 @@
 /* 左侧介绍 */
 .main-intro {
   flex: 1;
-  background: #fff;
+  background: #F2F8FF;
   padding: 40px;
   border-radius: 16px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04);
-  border-left: 6px solid #2b7cff;
+  border-left: 6px solid #2E86C1;
   display: flex;
   flex-direction: column;
   justify-content: center;
 }
 .main-intro h2 { font-size: 26px; color: #303133; margin-bottom: 20px; }
 .desc { font-size: 15px; color: #606266; line-height: 2; margin-bottom: 30px; }
-.desc strong { color: #2b7cff; font-weight: bold; }
+.desc strong { color: #2E86C1; font-weight: bold; }
 .tags { display: flex; gap: 15px; flex-wrap: wrap; }
 
 /* 右侧病症网格 */
@@ -114,7 +119,7 @@
 }
 
 .symptom-box {
-  background: #fff;
+  background: #F2F8FF;
   padding: 25px;
   border-radius: 12px;
   border: 1px solid #ebeef5;
@@ -122,8 +127,8 @@
 }
 .symptom-box:hover {
   transform: translateY(-5px);
-  box-shadow: 0 8px 24px rgba(43, 124, 255, 0.08);
-  border-color: #b3d4ff;
+  box-shadow: 0 8px 24px rgba(46, 134, 193, 0.08);
+  border-color: #AED6F1;
 }
 .symptom-box .icon { font-size: 32px; margin-bottom: 15px; }
 .symptom-box h3 { font-size: 17px; color: #303133; margin-bottom: 10px; }
@@ -132,15 +137,16 @@
 /* 底部转化引导 */
 .bottom-cta {
   text-align: center;
-  background: linear-gradient(135deg, #ffffff 0%, #f0f7ff 100%);
+  background: linear-gradient(135deg, #F2F8FF 0%, #E4F2FF 100%);
   padding: 50px;
   border-radius: 20px;
   width: 100%;
   max-width: 800px;
-  box-shadow: 0 15px 40px rgba(43, 124, 255, 0.08);
-  border: 1px solid #e6f0ff;
+  box-shadow: 0 15px 40px rgba(46, 134, 193, 0.08);
+  border: 1px solid #E8F8F2;
 }
 .bottom-cta h3 { font-size: 22px; color: #303133; margin-bottom: 10px; font-weight: 600;}
 .bottom-cta p { color: #909399; margin-bottom: 25px; }
 .btn-cta { padding: 12px 40px; font-size: 16px; font-weight: bold; }
+.back-area { margin-top: 50px; text-align: center; }
 </style>

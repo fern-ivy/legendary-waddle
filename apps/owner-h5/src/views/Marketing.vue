@@ -56,7 +56,7 @@ const goToDashboard = () => {
 /* 基础重置 */
 .marketing-page {
   min-height: 100vh;
-  background-color: #ffffff;
+  background-color: #E8F8F2;
   font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', sans-serif;
   display: flex;
   flex-direction: column;
@@ -80,7 +80,7 @@ const goToDashboard = () => {
 }
 .logo-icon {
   width: 36px; height: 36px;
-  background: #2b7cff;
+  background: #2E86C1;
   color: white;
   border-radius: 50%;
   display: flex;
@@ -91,7 +91,7 @@ const goToDashboard = () => {
 .logo-text {
   font-size: 20px;
   font-weight: bold;
-  color: #2b7cff;
+  color: #2E86C1;
   letter-spacing: 1px;
 }
 
@@ -106,19 +106,19 @@ const goToDashboard = () => {
   transition: color 0.3s;
 }
 .nav-links a:hover, .nav-links a.active {
-  color: #2b7cff;
+  color: #2E86C1;
   font-weight: bold;
 }
 .nav-links a.active {
-  background: #eef5ff;
+  background: #E8F8F2;
   padding: 8px 20px;
   border-radius: 20px;
-  color: #2b7cff;
+  color: #2E86C1;
 }
 
 .nav-actions .el-button {
-  background-color: #2b7cff;
-  border-color: #2b7cff;
+  background-color: #2E86C1;
+  border-color: #2E86C1;
   padding: 10px 24px;
   font-size: 16px;
 }
@@ -153,7 +153,7 @@ const goToDashboard = () => {
 }
 
 .highlight {
-  color: #2b7cff;
+  color: #2E86C1;
   font-style: italic;
   font-weight: 800;
 }
@@ -174,7 +174,7 @@ const goToDashboard = () => {
   color: white;
 }
 .btn-try {
-  background: #2b7cff;
+  background: #2E86C1;
   border: none;
   width: 160px;
   font-size: 18px;
@@ -188,8 +188,8 @@ const goToDashboard = () => {
   transform: translateX(-50%);
   font-size: 280px;
   font-weight: 900;
-  color: rgba(43, 124, 255, 0.08); /* 极浅的蓝色 */
-  -webkit-text-stroke: 2px rgba(43, 124, 255, 0.2); /* 文字描边 */
+  color: rgba(46, 134, 193, 0.08); /* 极浅的蓝色 */
+  -webkit-text-stroke: 2px rgba(46, 134, 193, 0.2); /* 文字描边 */
   letter-spacing: 10px;
   white-space: nowrap;
   pointer-events: none;
@@ -199,6 +199,9 @@ const goToDashboard = () => {
 
 <template>
   <div class="marketing-page">
+    <!-- 淡淡的爪印装饰 -->
+    <div class="paw-decor"></div>
+
     <!-- 顶部导航栏 (通过动态 class 控制出现) -->
     <header class="navbar" :class="{ 'nav-show': showHeader }">
       <div class="logo-area">
@@ -235,22 +238,36 @@ const goToDashboard = () => {
         <span class="right-text" :class="{ 'fade-in-show': showRight }">说再见</span>
       </h1>
 
-      <!-- 按钮区 -->
+      <!-- 按钮区：只保留免费试用，居中显示 -->
       <div class="action-buttons" :class="{ 'fade-up-show': showBtns }">
-        <el-button class="btn-download" round size="large" @click="goToDashboard">查看大屏</el-button>
         <el-button type="primary" class="btn-try" round size="large" @click="$router.push('/login')">免费试用</el-button>
       </div>
     </main>
 
-    <!-- 底部超大背景文字 (一开场就存在) -->
-    <div class="footer-watermark">
-      TATAVET
+    <!-- 底部猫狗插画，点击会轻轻浮动 -->
+    <div class="footer-watermark" @click="onPetClick">
+      <img
+        src="../assets/pet-friends.png"
+        alt="小猫和小狗"
+        class="pet-image"
+        :class="{ 'pet-float': floatIndex === 0 }"
+      />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+
+// 底部猫狗插画点击浮动
+const floatIndex = ref<number>(-1)
+let floatTimer: number | undefined
+const onPetClick = () => {
+  floatIndex.value = -1
+  if (floatTimer) window.clearTimeout(floatTimer)
+  window.setTimeout(() => { floatIndex.value = 0 }, 20)
+  floatTimer = window.setTimeout(() => { floatIndex.value = -1 }, 620)
+}
 
 // 控制各个元素显示的开关
 const showHeader = ref(false)
@@ -259,10 +276,6 @@ const showRight = ref(false)
 const showPop = ref(false) // 双系统弹出
 const showSub = ref(false)
 const showBtns = ref(false)
-
-const goToDashboard = () => {
-  window.open('http://localhost:5175', '_blank')
-}
 
 onMounted(() => {
   // 使用 setTimeout 编排动画时间轴 (单位: 毫秒)
@@ -297,7 +310,7 @@ onMounted(() => {
 /* 基础布局 */
 .marketing-page {
   min-height: 100vh;
-  background-color: #ffffff;
+  background-color: #E8F8F2;
   font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', sans-serif;
   display: flex;
   flex-direction: column;
@@ -316,9 +329,8 @@ onMounted(() => {
   position: sticky;
   top: 0;
   z-index: 100;
-  background-color: rgba(255, 255, 255, 0.95); /* 加一点透明背景 */
-  backdrop-filter: blur(10px); /* 毛玻璃效果，显得很高级 */
-  border-bottom: 1px solid #ebeef5;
+  background: linear-gradient(90deg, #2E86C1, #256b9c); /* 湖蓝导航栏 */
+  border-bottom: none;
   opacity: 0;
   transform: translateY(-20px);
   transition: all 0.8s ease;
@@ -329,13 +341,13 @@ onMounted(() => {
 }
 
 .logo-area { display: flex; align-items: center; gap: 8px; }
-.logo-icon { width: 36px; height: 36px; background: #2b7cff; color: white; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 20px; }
-.logo-text { font-size: 20px; font-weight: bold; color: #2b7cff; letter-spacing: 1px; }
-.nav-links { display: flex; gap: 30px; }
-.nav-links a { text-decoration: none; color: #606266; font-size: 15px; transition: color 0.3s; }
-.nav-links a:hover, .nav-links a.active { color: #2b7cff; font-weight: bold; }
-.nav-links a.active { background: #eef5ff; padding: 8px 20px; border-radius: 20px; color: #2b7cff; }
-.nav-actions .el-button { background-color: #2b7cff; border-color: #2b7cff; padding: 10px 24px; font-size: 16px; }
+.logo-icon { width: 36px; height: 36px; background: rgba(255, 255, 255, 0.22); color: white; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 20px; }
+.logo-text { font-size: 20px; font-weight: bold; color: #ffffff; letter-spacing: 1px; }
+.nav-links { display: flex; gap: 30px; align-items: center; }
+.nav-links a { text-decoration: none; color: rgba(255, 255, 255, 0.85); font-size: 15px; padding: 8px 20px; border-radius: 20px; line-height: 22px; transition: all 0.3s; white-space: nowrap; }
+.nav-links a:hover { color: #ffffff; background: rgba(255, 255, 255, 0.15); }
+.nav-links a.active { background: #ffffff; color: #2E86C1; font-weight: bold; }
+.nav-actions .el-button { background-color: #ffffff; border-color: #ffffff; color: #2E86C1; padding: 10px 24px; font-size: 16px; }
 
 /* --- 主体内容区 --- */
 .hero-section {
@@ -361,7 +373,7 @@ onMounted(() => {
 }
 
 .highlight {
-  color: #2b7cff;
+  color: #2E86C1;
   font-style: italic;
   font-weight: 800;
   display: inline-block; /* 必须行内块才能做缩放动画 */
@@ -369,25 +381,48 @@ onMounted(() => {
 
 /* 副标题 & 按钮 */
 .sub-title { font-size: 18px; color: #606266; letter-spacing: 2px; margin-bottom: 30px; opacity: 0; }
-.action-buttons { display: flex; gap: 30px; opacity: 0; }
-.btn-download { background: #3b4757; color: white; border: none; width: 160px; font-size: 18px; }
-.btn-download:hover { background: #2c3645; color: white; }
-.btn-try { background: #2b7cff; border: none; width: 160px; font-size: 18px; }
+.action-buttons { display: flex; justify-content: center; opacity: 0; }
+.btn-try { background: #2E86C1; border: none; width: 160px; font-size: 18px; }
 
-/* --- 底部超大背景文字 --- */
+/* --- 淡淡的爪印装饰 --- */
+.paw-decor {
+  position: absolute;
+  inset: 0;
+  background: url('../assets/paw-pattern.svg') center / cover no-repeat;
+  opacity: 0.16;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* --- 底部猫狗插画 --- */
 .footer-watermark {
   position: absolute;
-  bottom: -60px;
+  bottom: 10px;
   left: 50%;
   transform: translateX(-50%);
-  font-size: 280px;
-  font-weight: 900;
-  color: rgba(43, 124, 255, 0.08);
-  -webkit-text-stroke: 2px rgba(43, 124, 255, 0.2);
-  letter-spacing: 10px;
-  white-space: nowrap;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  width: 100%;
+  z-index: 5;
   pointer-events: none;
-  z-index: 1;
+}
+.pet-image {
+  height: 132px;
+  width: auto;
+  cursor: pointer;
+  user-select: none;
+  pointer-events: auto;
+  transition: transform 0.2s;
+  filter: drop-shadow(0 6px 12px rgba(27, 79, 114, 0.12));
+}
+.pet-float {
+  animation: pet-float 0.6s ease;
+}
+@keyframes pet-float {
+  0% { transform: translateY(0) scale(1); }
+  40% { transform: translateY(-28px) scale(1.12); }
+  100% { transform: translateY(0) scale(1); }
 }
 
 /* =========================================

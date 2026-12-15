@@ -15,7 +15,7 @@
       </div>
     </div>
 
-    <el-table :data="patientList" style="width: 100%" stripe border v-loading="loading">
+    <el-table v-if="patientList.length > 0 || loading" :data="patientList" style="width: 100%" stripe border v-loading="loading">
       <el-table-column prop="petName" label="宠物名" width="110" />
       <el-table-column prop="petBreed" label="品种" width="110" />
       <el-table-column prop="petGender" label="性别" width="70" />
@@ -216,7 +216,8 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.patients { padding: 20px; background: #fff; border-radius: 8px; margin: 20px; }
+.patients { padding: 20px; background: #fff; border-radius: 8px; height: 100%; box-sizing: border-box; display: flex; flex-direction: column; }
+.patients :deep(.el-empty) { flex: 1; }
 .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
 .header h1 { margin: 0; font-size: 20px; color: #333; }
 .header-actions { display: flex; align-items: center; gap: 12px; }

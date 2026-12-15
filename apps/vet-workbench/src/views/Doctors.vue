@@ -232,7 +232,9 @@ onMounted(fetchList)
 </script>
 
 <style scoped>
-.doctors-page { padding: 20px; background: #fff; border-radius: 8px; margin: 20px; }
+.doctors-page { padding: 20px; background: #fff; border-radius: 8px; height: 100%; box-sizing: border-box; display: flex; flex-direction: column; }
+.doctors-page :deep(.el-collapse) { flex: 1; min-height: 0; overflow-y: auto; }
+.doctors-page :deep(.el-empty) { flex: 1; }
 .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
 .header h2 { margin: 0; color: #303133; }
 .toolbar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }

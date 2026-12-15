@@ -8,7 +8,7 @@
     <!-- 安全提示条 -->
     <div class="security-banner">
       <span class="lock">🔒</span>
-      <span>病历主诉 / 诊断 / 处方均采用 <b>AES-256-GCM</b> 加密落库，数据库仅存密文，访问留痕可审计</span>
+      <span>病历信息受保护，仅授权人员可查看</span>
     </div>
 
     <!-- 选择宠物 -->
@@ -163,7 +163,7 @@ const exportRecord = (rec: any) => {
   const esc = (s: any) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   const html = `<html><head><meta charset="utf-8"><title>电子病历</title></head><body
     style="font-family:'Microsoft YaHei',sans-serif;max-width:700px;margin:30px auto;color:#303133;">
-    <h2 style="text-align:center;border-bottom:2px solid #2b7cff;padding-bottom:10px;">宠物医院 电子病历单</h2>
+    <h2 style="text-align:center;border-bottom:2px solid #2E86C1;padding-bottom:10px;">宠物医院 电子病历单</h2>
     <p><b>宠物：</b>${esc(petNameOf(rec.petId))}</p>
     <p><b>接诊医生：</b>${esc(vetName(rec.vetId))}</p>
     <p><b>就诊时间：</b>${esc(fmtTime(rec.createdAt))}</p>
@@ -172,7 +172,7 @@ const exportRecord = (rec: any) => {
     <p><b>处理意见：</b>${esc(rec.prescription || '无')}</p>
     ${items.length ? `<p><b>处方明细：</b></p>
     <table border="1" cellspacing="0" style="border-collapse:collapse;width:100%;font-size:13px;">
-      <tr style="background:#eef5ff;"><th style="padding:6px;">药品</th><th style="padding:6px;">剂量</th><th style="padding:6px;">用法</th></tr>
+      <tr style="background:#E8F8F2;"><th style="padding:6px;">药品</th><th style="padding:6px;">剂量</th><th style="padding:6px;">用法</th></tr>
       ${items.map((it: any) => `<tr><td style="padding:6px;">${esc(it.drugName)}</td><td style="padding:6px;">${esc(it.dosage || '-')}</td><td style="padding:6px;">${esc(it.usage || '-')}</td></tr>`).join('')}
     </table>` : ''}
     <p style="margin-top:40px;color:#909399;font-size:12px;">本病历由系统导出，敏感信息全程加密存储。</p>
@@ -213,11 +213,11 @@ onMounted(() => {
 .security-banner .lock { font-size: 18px; }
 .security-banner b { color: #529b2e; }
 
-.pet-select-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 20px; padding: 12px 16px; background: #f5f7fa; border-radius: 10px; }
+.pet-select-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 20px; padding: 12px 16px; background: #E8F8F2; border-radius: 10px; }
 .pet-select-bar .label { color: #606266; font-weight: 500; }
 
 .record-list { display: flex; flex-direction: column; gap: 16px; min-height: 200px; }
-.record-card { border-radius: 12px; border-left: 4px solid #2b7cff; }
+.record-card { border-radius: 12px; border-left: 4px solid #2E86C1; }
 
 .record-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px dashed #ebeef5; }
 .record-ops { display: flex; align-items: center; gap: 10px; }
@@ -230,7 +230,7 @@ onMounted(() => {
 .record-body .field:last-child { margin-bottom: 0; }
 .field-label { font-size: 13px; color: #909399; margin-bottom: 5px; }
 .field-value { font-size: 14px; color: #303133; line-height: 1.7; }
-.field-value.diagnosis { color: #2b7cff; font-weight: 500; }
+.field-value.diagnosis { color: #2E86C1; font-weight: 500; }
 
 .prescription-table { margin-top: 6px; }
 </style>

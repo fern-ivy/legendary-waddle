@@ -60,6 +60,11 @@
       <p>没有找到您想要的答案？</p>
       <el-button type="primary" round @click="$router.push('/login')">联系客服 / 申请试用</el-button>
     </div>
+
+    <!-- 返回首页 -->
+    <div class="back-area">
+      <el-button round size="large" @click="$router.push('/marketing')">返回首页</el-button>
+    </div>
   </div>
 </template>
 
@@ -75,7 +80,7 @@ const activeNames3 = ref([])
 <style scoped>
 .faq-page {
   min-height: 100vh;
-  background: #f5f7fa;
+  background: #E8F8F2;
   padding: 60px 20px;
   display: flex;
   flex-direction: column;
@@ -94,7 +99,7 @@ const activeNames3 = ref([])
 
 .faq-category {
   margin-bottom: 40px;
-  background: #fff;
+  background: #F2F8FF;
   border-radius: 12px;
   padding: 20px 30px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
@@ -102,9 +107,9 @@ const activeNames3 = ref([])
 
 .faq-category h2 {
   font-size: 20px;
-  color: #2b7cff;
+  color: #2E86C1;
   margin-bottom: 15px;
-  border-left: 4px solid #2b7cff;
+  border-left: 4px solid #2E86C1;
   padding-left: 10px;
 }
 
@@ -128,7 +133,7 @@ const activeNames3 = ref([])
   font-size: 14px;
   line-height: 1.8;
   padding: 10px 0;
-  background: #f9fbfc;
+  background: #E8F8F2;
   padding: 15px;
   border-radius: 8px;
   margin-bottom: 10px;
@@ -142,4 +147,5 @@ const activeNames3 = ref([])
   color: #909399;
   margin-bottom: 15px;
 }
+.back-area { margin-top: 50px; text-align: center; }
 </style>

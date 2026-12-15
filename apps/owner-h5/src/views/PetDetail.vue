@@ -306,13 +306,13 @@ onMounted(fetchDetail)
 
 .pet-hero {
   display: flex; align-items: center; gap: 24px;
-  background: linear-gradient(135deg, #ffffff 0%, #f0f7ff 100%);
-  border: 1px solid #e6f0ff; border-radius: 16px;
+  background: linear-gradient(135deg, #ffffff 0%, #E8F8F2 100%);
+  border: 1px solid #E8F8F2; border-radius: 16px;
   padding: 30px; margin-bottom: 24px;
 }
 .avatar {
   width: 100px; height: 100px; border-radius: 50%;
-  background: #eef5ff; color: #2b7cff;
+  background: #E8F8F2; color: #2E86C1;
   display: flex; justify-content: center; align-items: center;
   font-size: 42px; font-weight: bold; flex-shrink: 0;
   cursor: pointer; position: relative; overflow: hidden;
@@ -344,14 +344,14 @@ onMounted(fetchDetail)
 
 .quick-links { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 .quick-card { cursor: pointer; border-radius: 12px; text-align: center; padding: 10px; transition: all 0.3s; }
-.quick-card:hover { transform: translateY(-4px); border-color: #b3d4ff; }
+.quick-card:hover { transform: translateY(-4px); border-color: #AED6F1; }
 .quick-icon { font-size: 36px; margin-bottom: 8px; }
 .quick-text { color: #606266; font-size: 14px; }
 
 .avatar-edit-row { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
 .avatar-preview {
   width: 70px; height: 70px; border-radius: 50%;
-  background: #eef5ff; color: #2b7cff;
+  background: #E8F8F2; color: #2E86C1;
   display: flex; justify-content: center; align-items: center;
   font-size: 30px; font-weight: bold; overflow: hidden; cursor: pointer;
 }

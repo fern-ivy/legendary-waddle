@@ -325,11 +325,11 @@ onMounted(async () => {
   padding: 16px 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.03);
   transition: all 0.3s;
 }
-.doc-card:hover { box-shadow: 0 8px 24px rgba(43,124,255,0.08); border-color: #c6e2ff; }
+.doc-card:hover { box-shadow: 0 8px 24px rgba(46,134,193,0.08); border-color: #AED6F1; }
 
 .doc-head {
   display: flex; align-items: center; justify-content: space-between;
-  padding-bottom: 12px; border-bottom: 1px solid #f0f2f5; margin-bottom: 12px;
+  padding-bottom: 12px; border-bottom: 1px solid #E8F8F2; margin-bottom: 12px;
 }
 .d-no { color: #909399; font-size: 13px; }
 
@@ -339,10 +339,10 @@ onMounted(async () => {
 .d-label { font-size: 12px; color: #909399; }
 .d-value { font-size: 14px; color: #303133; font-weight: 500; }
 .d-value.pre-wrap { white-space: pre-wrap; font-weight: normal; line-height: 1.7; }
-.d-value.link { color: #2b7cff; text-decoration: none; }
+.d-value.link { color: #2E86C1; text-decoration: none; }
 .d-value.link:hover { text-decoration: underline; }
 
-.doc-foot { display: flex; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #f0f2f5; }
+.doc-foot { display: flex; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #E8F8F2; }
 
 .rx-table { margin-top: 12px; }
 </style>
