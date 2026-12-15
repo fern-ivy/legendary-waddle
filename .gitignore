@@ -1,17 +1,55 @@
-# 构建产物
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+dist-ssr/
+build/
+out/
 target/
-*.jar
-*.class
+*.tsbuildinfo
 
-# IDE
-.idea/
-*.iml
-.vscode/
+# Test and tool caches
+coverage/
+.vite/
+.turbo/
+.cache/
+.nyc_output/
+playwright-report/
+test-results/
 
-# 日志
-*.log
+# Local environment files
+.env
+.env.*
+!.env.example
+*.local
+
+# Logs
 logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
 
-# 系统
+# Editor and operating-system files
+.vscode/
+.idea/
+.fleet/
+.history/
 .DS_Store
 Thumbs.db
+*.swp
+
+# Local runtime data
+server/db.json
+
+# WorkBuddy local workspace data (logs, memory)
+.workbuddy/
+
+# 管理端已删除，本地残留目录忽略（防止误提交）
+apps/admin-dashboard/
+
+# Local dev scripts with machine-specific paths (not for sharing)
+local-dev/

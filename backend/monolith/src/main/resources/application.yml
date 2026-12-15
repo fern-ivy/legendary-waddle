@@ -1,0 +1,67 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: petclinic-monolith
+  datasource:
+    url: jdbc:mysql://${MYSQL_ADDR:localhost:13306}/petclinic_db?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:root123}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+  data:
+    redis:
+      host: ${REDIS_ADDR:localhost}
+      port: ${REDIS_PORT:6379}
+      # 密码留空表示无密码（本地开发）
+      password: ${REDIS_PASSWORD:}
+      timeout: 3000ms
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+# JWT 签发/验签密钥（生产走环境变量）
+petclinic:
+  jwt:
+    secret: ${JWT_SECRET:change-me-in-production-please-use-env-var-0123456789abcdef}
+  security:
+    # 免登录白名单（逗号分隔，按前缀匹配）——单体已无网关，由 JwtAuthFilter 自行校验
+    whitelist: ${SECURITY_WHITELIST:/api/user/auth/login,/api/user/auth/register,/actuator,/swagger-ui,/v3/api-docs,/error}
+  appointment:
+    # 待支付预约超时分钟数，超时后定时任务自动取消并释放号源
+    pay-timeout-minutes: ${PAY_TIMEOUT_MINUTES:15}
+  crypto:
+    # 病历/处方 AES-256-GCM 密钥（Base64 编码的 32 字节）；生产必须走环境变量 RECORD_ENC_KEY
+    key: ${RECORD_ENC_KEY:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=}
+    key-version: 1
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  pattern:
+    level: "%5p [${spring.application.name:},%X{traceId:-}]"
