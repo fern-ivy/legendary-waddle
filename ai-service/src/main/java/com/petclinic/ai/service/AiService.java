@@ -55,14 +55,15 @@ public class AiService {
             """;
 
     /** 问答：流式回调 onToken 逐段输出；降级时一次性输出规则结果 */
-    public void chat(String question, String species, Consumer<String> onToken) {
+    public java.util.concurrent.CompletableFuture<Void> chat(String question, String species, Consumer<String> onToken) {
         if (props.deepseekReady()) {
             List<String> hits = knowledgeBase.retrieve(question, props.getRetrieval().getTopK());
             String context = hits.isEmpty() ? "（知识库暂无相关内容）" : String.join("\n\n", hits);
             String user = "【知识片段】\n" + context + "\n\n【用户问题】\n" + question;
-            deepSeek.chatStreaming(QA_SYSTEM, user, onToken);
+            return deepSeek.chatStreaming(QA_SYSTEM, user, onToken);
         } else {
             onToken.accept(ruleEngine.answer(question));
+            return java.util.concurrent.CompletableFuture.completedFuture(null);
         }
     }
 
@@ -71,8 +72,9 @@ public class AiService {
     private static final String TRIAGE_SYSTEM = """
             你是宠物医疗分诊助手。根据用户症状判断应就诊的科室。
             科室只能从「内科 / 外科 / 皮肤科 / 影像科」中选择。
-            严格输出 JSON，格式：{"dept":"内科","confidence":0.85,"emergency":2,"emergencyLabel":"当天就医","advice":"..."}
+            严格输出 JSON，格式：{"dept":"内科","confidence":0.85,"emergency":2,"emergencyLabel":"当天就医","advice":"...","diseases":[{"name":"急性胃肠炎","dept":"内科","score":0.7}]}
             其中 emergency 取值：1 立即急诊 / 2 当天就医 / 3 24-48 小时 / 4 常规预约。
+            diseases 为疑似疾病列表（最多 3 个，按可能性从高到低，score 为 0-1 的可能性估计，仅供参考不得作为确诊依据）。
             """;
 
     public TriageResult triage(String symptom, String species) {
@@ -91,7 +93,19 @@ public class AiService {
             r.setEmergency(node.path("emergency").asInt(4));
             r.setEmergencyLabel(node.path("emergencyLabel").asText("常规预约"));
             r.setAdvice(node.path("advice").asText(""));
-            r.setDiseases(List.of());
+            List<DiseaseHint> hints = new java.util.ArrayList<>();
+            JsonNode arr = node.path("diseases");
+            if (arr.isArray()) {
+                arr.forEach(n -> {
+                    String name = n.path("name").asText("");
+                    if (!name.isBlank()) {
+                        hints.add(new DiseaseHint(name,
+                                n.path("dept").asText(""),
+                                n.path("score").asDouble(0)));
+                    }
+                });
+            }
+            r.setDiseases(hints);
             r.setDegraded(false);
             return r;
         } catch (Exception e) {

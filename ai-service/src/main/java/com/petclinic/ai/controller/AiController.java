@@ -52,7 +52,7 @@ public class AiController {
                     } catch (IOException e) {
                         // 客户端断开，忽略
                     }
-                });
+                }).join(); // 等待流式输出结束后再关闭 SSE，避免向已完成的 emitter 写入
                 emitter.send(SseEmitter.event().name("done").data("[DONE]"));
                 emitter.complete();
             } catch (Exception e) {
