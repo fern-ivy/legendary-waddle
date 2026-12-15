@@ -1,0 +1,65 @@
+server:
+  port: 9006
+
+spring:
+  application:
+    name: ai-service
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_ADDR:localhost:8848}
+      config:
+        server-addr: ${NACOS_ADDR:localhost:8848}
+        file-extension: yaml
+        import-check:
+          enabled: false
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+# ==================== AI / RAG 配置 ====================
+petclinic:
+  ai:
+    # 是否启用真实大模型（false 时降级为内置规则问诊，不影响启动与演示）
+    enabled: ${AI_ENABLED:false}
+    # DeepSeek 大模型（OpenAI 兼容协议）
+    deepseek:
+      base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}
+      api-key: ${DEEPSEEK_API_KEY:}
+      chat-model: ${DEEPSEEK_CHAT_MODEL:deepseek-chat}
+      embedding-model: ${DEEPSEEK_EMBEDDING_MODEL:text-embedding-3-small}
+      temperature: 0.3
+      timeout-seconds: 60
+    # 知识切片
+    chunk:
+      size: 400
+      overlap: 50
+    # 检索
+    retrieval:
+      top-k: 4
+      min-score: 0.35
+    # PgVector 向量库（未配置时检索降级为关键词匹配）
+    pgvector:
+      host: ${PGVECTOR_HOST:localhost}
+      port: ${PGVECTOR_PORT:5432}
+      database: ${PGVECTOR_DB:petclinic_ai}
+      user: ${PGVECTOR_USER:postgres}
+      password: ${PGVECTOR_PASSWORD:postgres}
+      table: ai_knowledge_chunks
+      dimension: 1536
+    # 知识文档目录（Markdown 切片来源）
+    knowledge-dir: ${AI_KNOWLEDGE_DIR:./knowledge}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  pattern:
+    level: "%5p [${spring.application.name:},%X{traceId:-}]"
