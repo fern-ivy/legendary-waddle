@@ -14,17 +14,28 @@
       </el-radio-group>
     </div>
 
+    <!-- 过期 / 临期提醒横幅 -->
+    <el-alert v-if="overdueCount > 0" type="error" :closable="false" show-icon class="remind-alert"
+      :title="`您有 ${overdueCount} 项复诊计划时间已过，请尽快安排就诊`" />
+    <el-alert v-if="soonCount > 0" type="warning" :closable="false" show-icon class="remind-alert"
+      :title="`您有 ${soonCount} 项复诊计划将在 3 天内到期，请提前约号`" />
+
     <!-- 计划列表 -->
     <div v-loading="loading" class="plan-list">
       <el-empty v-if="!loading && plans.length === 0" description="暂无随访计划" />
 
-      <el-card v-for="p in plans" :key="p.id" class="plan-card" :class="{ done: p.status === 'DONE' }" shadow="hover">
+      <el-card v-for="p in plans" :key="p.id" class="plan-card"
+        :class="{ done: p.status === 'DONE', urgent: dueInfo(p)?.kind === 'overdue' || dueInfo(p)?.kind === 'today' }"
+        shadow="hover">
         <div class="plan-header">
           <div class="plan-left">
             <el-tag :type="typeTag(p.type)" size="small" effect="dark">{{ typeText(p.type) }}</el-tag>
             <span class="plan-title">{{ p.title }}</span>
           </div>
           <div class="plan-right">
+            <el-tag v-if="dueInfo(p)" :type="dueInfo(p)!.tag" size="small" effect="dark" class="due-tag">
+              {{ dueInfo(p)!.text }}
+            </el-tag>
             <el-tag v-if="p.status === 'PENDING'" type="warning" size="small">待执行</el-tag>
             <el-tag v-else-if="p.status === 'DONE'" type="success" size="small">已完成</el-tag>
             <el-tag v-else type="info" size="small">已取消</el-tag>
@@ -49,7 +60,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { http } from '@petclinic/shared'
@@ -74,6 +85,28 @@ const typeTag = (t: string) => {
 
 const petName = (petId: number) => pets.value.find((p) => p.id === petId)?.name || `宠物 #${petId}`
 const vetName = (vetId: number) => vetMap.value[vetId]?.realName || `医生 #${vetId}`
+
+/* ---------------- 过期 / 临期提醒 ---------------- */
+const dayDiff = (dateStr: string) => {
+  if (!dateStr) return 999
+  const d = new Date(String(dateStr).substring(0, 10) + 'T00:00:00')
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  return Math.round((d.getTime() - today.getTime()) / 86400000)
+}
+
+/** 仅对待执行计划判断：过期 / 今天 / 3 天内临期 */
+const dueInfo = (p: any): { kind: 'overdue' | 'today' | 'soon'; text: string; tag: 'danger' | 'warning' } | null => {
+  if (p.status !== 'PENDING') return null
+  const diff = dayDiff(p.plannedDate)
+  if (diff < 0) return { kind: 'overdue', text: `复诊时间已过 ${-diff} 天`, tag: 'danger' }
+  if (diff === 0) return { kind: 'today', text: '今天复诊', tag: 'danger' }
+  if (diff <= 3) return { kind: 'soon', text: `${diff} 天后复诊`, tag: 'warning' }
+  return null
+}
+
+const overdueCount = computed(() => plans.value.filter((p) => dueInfo(p)?.kind === 'overdue').length)
+const soonCount = computed(() => plans.value.filter((p) => ['today', 'soon'].includes(dueInfo(p)?.kind || '')).length)
 
 /** 跳转预约页：带上复诊医生和宠物，进入后直接定位，无需再选 */
 const goBooking = (p: any) => {
@@ -160,8 +193,12 @@ onMounted(() => {
 .filter-bar { margin-bottom: 20px; }
 
 .plan-list { display: flex; flex-direction: column; gap: 16px; min-height: 200px; }
+.remind-alert { margin-bottom: 16px; border-radius: 8px; }
 .plan-card { border-radius: 12px; border-left: 4px solid #2b7cff; }
 .plan-card.done { opacity: 0.65; border-left-color: #67c23a; }
+.plan-card.urgent { border-left-color: #f56c6c; }
+.plan-card.urgent .plan-title { color: #f56c6c; }
+.due-tag { margin-right: 8px; }
 
 .plan-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
 .plan-left { display: flex; align-items: center; gap: 10px; }

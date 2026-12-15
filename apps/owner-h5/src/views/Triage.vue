@@ -52,6 +52,7 @@
                   <div class="doc-line" v-if="m.doctor">
                     👨‍⚕️ 推荐专家：<b>{{ m.doctor }}</b>
                   </div>
+                  <div class="doc-line muted" v-else-if="m.insufficient">信息不足，请补充症状描述后再看推荐专家</div>
                   <div class="doc-line muted" v-else>未匹配到专科医生，可前往挂号大厅自选</div>
 
                   <div class="action">
@@ -151,6 +152,14 @@ interface TriageMsg {
   result?: TriageResult
   doctor?: string
   vetId?: number | null
+  insufficient?: boolean
+}
+
+/** 信息不足：置信度低（<60%）或疑似疾病全部 0%，此时不推荐医生 */
+const isInsufficient = (r: TriageResult) => {
+  const scores = (r.diseases || []).map((d) => d.score || 0)
+  const noSignal = scores.length === 0 || scores.every((s) => s <= 0)
+  return (r.confidence || 0) < 0.6 || noSignal
 }
 
 const species = ref('犬')
@@ -223,9 +232,15 @@ const handleTriage = async () => {
     const body = await res.json()
     if (body.code === 0 && body.data) {
       msg.result = body.data
-      const m = matchVetForDept(body.data.dept || '内科')
-      msg.doctor = m.doctor
-      msg.vetId = m.vetId
+      msg.insufficient = isInsufficient(body.data)
+      if (!msg.insufficient) {
+        const m = matchVetForDept(body.data.dept || '内科')
+        msg.doctor = m.doctor
+        msg.vetId = m.vetId
+      } else {
+        msg.doctor = ''
+        msg.vetId = null
+      }
     } else {
       msg.error = body.message || '分诊服务暂不可用，请稍后再试'
     }

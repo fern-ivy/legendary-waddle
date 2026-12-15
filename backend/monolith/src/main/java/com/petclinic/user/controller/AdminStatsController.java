@@ -8,6 +8,7 @@ import com.petclinic.common.security.RequireRole;
 import com.petclinic.common.tenant.TenantContext;
 import com.petclinic.pet.entity.Pet;
 import com.petclinic.pet.mapper.PetMapper;
+import com.petclinic.user.dto.AdminAnalyticsVO;
 import com.petclinic.user.dto.AdminStatsVO;
 import com.petclinic.user.dto.AdminUserVO;
 import com.petclinic.user.entity.User;
@@ -142,6 +143,48 @@ public class AdminStatsController {
         vo.setUsers(adminStatsMapper.allUsers());
 
         vo.setGlobal(false);
+        return Result.ok(vo);
+    }
+
+    /** 周期分析（图表数据）：range = day（今日）/ week（近 7 天）/ month（近 30 天） */
+    @GetMapping("/analytics")
+    public Result<AdminAnalyticsVO> analytics(@RequestParam(defaultValue = "week") String range) {
+        AdminAnalyticsVO vo = new AdminAnalyticsVO();
+
+        Map<String, Object> counts = adminStatsMapper.globalCounts();
+        vo.setPetTotal(toLong(counts.get("petCount")));
+        vo.setUserTotal(toLong(counts.get("userCount")));
+        vo.setApptTotal(toLong(counts.get("appointmentCount")));
+        vo.setPetToday(adminStatsMapper.petTodayCount());
+        vo.setPetWeek(adminStatsMapper.petWeekCount());
+        vo.setPetMonth(adminStatsMapper.petMonthCount());
+        vo.setPetSpeciesDist(adminStatsMapper.petSpeciesDist());
+
+        java.time.LocalDateTime since = "day".equalsIgnoreCase(range)
+                ? java.time.LocalDate.now().atStartOfDay()
+                : "month".equalsIgnoreCase(range)
+                        ? java.time.LocalDate.now().minusDays(29).atStartOfDay()
+                        : java.time.LocalDate.now().minusDays(6).atStartOfDay();
+
+        vo.setRecordTypeDist(adminStatsMapper.recordTypeDistSince(since));
+
+        // 医生接诊：接诊率 = 完成 /（预约数 - 已取消），保留 1 位小数
+        List<Map<String, Object>> vets = new java.util.ArrayList<>();
+        for (Map<String, Object> row : adminStatsMapper.vetConsultSince(since)) {
+            long total = toLong(row.get("total"));
+            long done = toLong(row.get("done"));
+            long cancelled = toLong(row.get("cancelled"));
+            long denom = total - cancelled;
+            double rate = denom > 0 ? Math.round(done * 1000.0 / denom) / 10.0 : 0.0;
+            Map<String, Object> item = new java.util.LinkedHashMap<>();
+            item.put("name", row.get("name"));
+            item.put("total", total);
+            item.put("done", done);
+            item.put("rate", rate);
+            vets.add(item);
+        }
+        vo.setVetConsult(vets);
+
         return Result.ok(vo);
     }
 
