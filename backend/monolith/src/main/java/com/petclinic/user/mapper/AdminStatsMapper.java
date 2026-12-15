@@ -5,6 +5,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -75,4 +76,45 @@ public interface AdminStatsMapper {
             "WHERE tenant_id = #{tenantId} AND created_at >= DATE_SUB(CURDATE(), INTERVAL 6 DAY) " +
             "GROUP BY DATE(created_at) ORDER BY day")
     List<Map<String, Object>> appointmentTrend7dByTenant(@Param("tenantId") String tenantId);
+
+    /* ----------------------- 周期分析（图表，全局） ----------------------- */
+
+    /** 今日新增宠物数（全局） */
+    @InterceptorIgnore(tenantLine = "true")
+    @Select("SELECT COUNT(*) FROM pet_pets WHERE created_at >= CURDATE()")
+    long petTodayCount();
+
+    /** 近 7 天新增宠物数（全局） */
+    @InterceptorIgnore(tenantLine = "true")
+    @Select("SELECT COUNT(*) FROM pet_pets WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)")
+    long petWeekCount();
+
+    /** 近 30 天新增宠物数（全局） */
+    @InterceptorIgnore(tenantLine = "true")
+    @Select("SELECT COUNT(*) FROM pet_pets WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 29 DAY)")
+    long petMonthCount();
+
+    /** 宠物按物种分布（全局，species：犬/猫/其他等） */
+    @InterceptorIgnore(tenantLine = "true")
+    @Select("SELECT COALESCE(NULLIF(species, ''), '其他') AS name, COUNT(*) AS value " +
+            "FROM pet_pets GROUP BY COALESCE(NULLIF(species, ''), '其他') ORDER BY value DESC")
+    List<Map<String, Object>> petSpeciesDist();
+
+    /** 周期内病历按科室分布（全局，诊断内容已加密，以接诊医生科室作为类型维度） */
+    @InterceptorIgnore(tenantLine = "true")
+    @Select("SELECT COALESCE(NULLIF(v.department, ''), '未分配') AS name, COUNT(*) AS value " +
+            "FROM record_medical_records r LEFT JOIN vet_vets v ON v.id = r.vet_id " +
+            "WHERE r.created_at >= #{since} " +
+            "GROUP BY name ORDER BY value DESC")
+    List<Map<String, Object>> recordTypeDistSince(@Param("since") LocalDateTime since);
+
+    /** 周期内各医生预约量与完成量（全局，deleted=0 的在职医生） */
+    @InterceptorIgnore(tenantLine = "true")
+    @Select("SELECT v.real_name AS name, COUNT(*) AS total, " +
+            "COALESCE(SUM(a.status = 'DONE'), 0) AS done, " +
+            "COALESCE(SUM(a.status = 'CANCELLED'), 0) AS cancelled " +
+            "FROM appt_appointments a JOIN vet_vets v ON v.id = a.vet_id AND v.deleted = 0 " +
+            "WHERE a.created_at >= #{since} " +
+            "GROUP BY v.id, v.real_name ORDER BY total DESC")
+    List<Map<String, Object>> vetConsultSince(@Param("since") LocalDateTime since);
 }

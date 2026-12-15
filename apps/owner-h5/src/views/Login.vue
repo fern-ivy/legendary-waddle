@@ -66,6 +66,12 @@
         <el-form-item label="注册账号">
           <el-input v-model="registerForm.account" placeholder="支持手机号 / 邮箱" :prefix-icon="User" />
         </el-form-item>
+        <el-form-item label="您的姓名">
+          <el-input v-model="registerForm.realName" placeholder="请输入真实姓名" :prefix-icon="Postcard" maxlength="20" />
+        </el-form-item>
+        <el-form-item label="手机号">
+          <el-input v-model="registerForm.phone" placeholder="11 位手机号" :prefix-icon="Iphone" maxlength="11" />
+        </el-form-item>
         <el-form-item label="设置密码">
           <el-input v-model="registerForm.password" type="password" show-password placeholder="6-20位字母加数字" :prefix-icon="Lock" />
         </el-form-item>
@@ -94,7 +100,7 @@ import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { ElMessage } from 'element-plus'
-import { User, Lock, Key } from '@element-plus/icons-vue'
+import { User, Lock, Key, Postcard, Iphone } from '@element-plus/icons-vue'
 import type { FormInstance, FormRules } from 'element-plus'
 // 引入封装好的 Axios 实例
 import http from '../../../../packages/shared/src/http'
@@ -123,6 +129,8 @@ const loginForm = reactive({
 // 注册表单数据
 const registerForm = reactive({
   account: '',
+  realName: '',
+  phone: '',
   password: ''
 })
 
@@ -204,18 +212,26 @@ const handleRegister = async () => {
   if (!registerForm.account || !registerForm.password) {
     return ElMessage.warning('请填写账号和密码')
   }
-  
+  if (!registerForm.realName.trim()) {
+    return ElMessage.warning('请填写您的姓名')
+  }
+  if (!/^1\d{10}$/.test(registerForm.phone)) {
+    return ElMessage.warning('请填写正确的 11 位手机号')
+  }
+
   try {
     const res: any = await http.post('/user/auth/register', {
       username: registerForm.account,
-      password: registerForm.password
+      password: registerForm.password,
+      realName: registerForm.realName.trim(),
+      phone: registerForm.phone
     })
 
     if (res.code !== 0) return ElMessage.error(res.message || '注册失败')
 
     ElMessage.success('注册成功，请使用新账号登录')
     showRegister.value = false
-    loginForm.account = registerForm.account 
+    loginForm.account = registerForm.account
   } catch (err) {
     ElMessage.error('注册失败，后端连不上')
   }

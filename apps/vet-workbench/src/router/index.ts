@@ -54,12 +54,23 @@ const autoLogin = async (): Promise<boolean> => {
         })()
     }
     return autoLoginPromise
+        .then((ok) => {
+            // 失败不缓存：后端恢复后下一次导航要能重试自动登录
+            if (!ok) autoLoginPromise = null
+            return ok
+        })
 }
 
 // 登录守卫：无 token 时用固定医院账号自动登录
 router.beforeEach(async (to, _from, next) => {
-    // 登录页直接放行：http.ts 遇到 401 会跳这里，若再自动登录会来回跳形成死循环
+    // 登录页是兜底页（后端不可用 / 401 时才会落到这里）。
+    // 若此时自动登录能成功（后端已恢复），直接跳回首页，避免停在登录页；
+    // 仍失败才放行停留在登录页，让用户手动登录。
     if (to.path === '/login') {
+        if (await autoLogin()) {
+            next('/home')
+            return
+        }
         next()
         return
     }
